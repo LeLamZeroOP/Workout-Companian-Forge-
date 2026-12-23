@@ -14,7 +14,7 @@ export function ThemeControl() {
 
 export function AppearanceSettings() {
   return <section className="analytics-card appearance-settings" aria-labelledby="appearance-title">
-    <p className="eyebrow">Appearance</p><h2 id="appearance-title">Theme</h2>
+    <h2 id="appearance-title">Theme</h2>
     <p className="field-help">System follows your device's light or dark setting. Your choice is saved on this device.</p>
     <ThemeControl />
   </section>;

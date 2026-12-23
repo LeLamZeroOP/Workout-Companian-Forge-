@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { SessionCorrection } from './SessionCorrection';
-import { ArrowLeft, Clock3, Layers3, RotateCcw, Trophy, Weight } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Trophy } from 'lucide-react';
 import type { WorkoutSession } from '../../domain/models';
 import { getSessionSummary } from '../../domain/progress';
-import { getSessionMuscleSets, muscleGroups, muscleLabels } from '../../domain/muscleSets';
+import { HeatBars } from '../../components/HeatBars';
+import { MuscleFigure } from '../../components/MuscleMap';
+import { rankMuscles } from '../../domain/muscleHeat';
+import { getSessionMuscleSets } from '../../domain/muscleSets';
 
 function durationLabel(seconds: number) {
   const totalMinutes = Math.round(seconds / 60);
@@ -17,23 +20,24 @@ export function WorkoutDetail({ session, onBack, onSave, onRepeat, repeatBlocked
   if (editing && onSave) return <SessionCorrection session={session} onSave={next => { if (onSave(next) !== false) setEditing(false); }} onCancel={() => setEditing(false)} />;
   const summary = getSessionSummary(session);
   const muscleSets = getSessionMuscleSets(session);
+  const muscles = rankMuscles(muscleSets);
   return (
     <section className="detail-layout">
       <button className="text-action back-action" type="button" onClick={onBack}><ArrowLeft size={17} aria-hidden="true" />All workouts</button>
-      {onRepeat && <><button type="button" className="primary-action" disabled={repeatBlocked} onClick={() => onRepeat(session)}><RotateCcw size={16} aria-hidden="true" />Repeat this workout</button>{repeatBlocked && <p className="field-help">Finish or discard your active workout first.</p>}</>}
-      {onSave && <button type="button" className="secondary-action" onClick={() => setEditing(true)}>Correct recorded sets</button>}<p className="field-help">Summary counts valid completed working sets; the tables retain warm-ups and original recorded loads.</p><div className="detail-hero">
-        <div><p className="eyebrow">{session.programName}</p><h2>{session.workoutName}</h2><p>{new Date(session.completedAt!).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p></div>
-        <div className="summary-grid" aria-label="Workout summary">
-          <div><Layers3 size={18} aria-hidden="true" /><strong>{summary.completedSets}</strong><span>{summary.completedSets === 1 ? 'set' : 'sets'}</span></div>
-          <div><Weight size={18} aria-hidden="true" /><strong>{summary.volumeKg.toLocaleString()} kg</strong><span>volume</span></div>
-          <div><Clock3 size={18} aria-hidden="true" /><strong>{durationLabel(summary.durationSeconds)}</strong><span>duration</span></div>
+      <div className="detail-hero">
+        <div className="detail-figure"><MuscleFigure sets={muscleSets} /></div>
+        <div className="detail-copy"><h2>{session.workoutName}</h2><p>{new Date(session.completedAt!).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p><p className="muted">{session.programName}</p>
+          <div className="summary-grid" aria-label="Workout summary">
+            <div><strong>{summary.completedSets}</strong><span>{summary.completedSets === 1 ? 'set' : 'sets'}</span></div>
+            <div><strong>{summary.volumeKg.toLocaleString()} kg</strong><span>volume</span></div>
+            <div><strong>{durationLabel(summary.durationSeconds)}</strong><span>duration</span></div>
+          </div>
+          <div className="form-actions">{onRepeat && <button type="button" className="primary-action" disabled={repeatBlocked} onClick={() => onRepeat(session)}><RotateCcw size={16} aria-hidden="true" />Repeat this workout</button>}{onSave && <button type="button" className="secondary-action" onClick={() => setEditing(true)}>Correct recorded sets</button>}</div>
+          {onRepeat && repeatBlocked && <p className="field-help">Finish or discard your active workout first.</p>}
         </div>
       </div>
       {session.notes && <section className="analytics-card"><h3>Session notes</h3><p className="saved-notes">{session.notes}</p></section>}
-      <section className="session-muscles" aria-labelledby="session-muscles-title">
-        <div><p className="eyebrow">Effective volume</p><h3 id="session-muscles-title">Muscles trained</h3></div>
-        <div className="muscle-chip-list">{muscleGroups.filter((muscle) => (muscleSets[muscle] ?? 0) > 0).sort((a, b) => (muscleSets[b] ?? 0) - (muscleSets[a] ?? 0)).map((muscle) => <span key={muscle}><strong>{muscleSets[muscle]}</strong>{muscleLabels[muscle]}</span>)}</div>
-      </section>
+      {muscles.length > 0 && <section className="session-muscles" aria-labelledby="session-muscles-title"><HeatBars title="Muscles trained" titleId="session-muscles-title" muscles={muscles} sets={muscleSets} /></section>}
       <div className="exercise-history-list">
         {session.exercises.map((exercise) => (
           <article className="history-exercise" key={exercise.id}>
@@ -46,6 +50,7 @@ export function WorkoutDetail({ session, onBack, onSave, onRepeat, repeatBlocked
           </article>
         ))}
       </div>
+      <p className="field-help">Totals count valid completed working sets. The tables also keep warm-ups and the loads as you recorded them.</p>
     </section>
   );
 }

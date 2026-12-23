@@ -1,4 +1,4 @@
-import { getLatestMeasurement, getWeightChange, getWeightTrend, validateBodyMeasurement } from '../../src/domain/bodyMeasurements';
+import { getLatestMeasurement, getRecentWeightChange, getWeightChange, getWeightTrend, validateBodyMeasurement } from '../../src/domain/bodyMeasurements';
 import type { BodyMeasurement } from '../../src/domain/models';
 
 function measurement(id: string, recordedAt: string, weightKg: number): BodyMeasurement {
@@ -11,6 +11,15 @@ describe('body measurements', () => {
     expect(getLatestMeasurement(entries)?.weightKg).toBe(100);
     expect(getWeightChange(entries)).toBe(50);
     expect(getWeightTrend(entries)[0]?.weightKg).toBe(100);
+  });
+  it('compares the latest weight with the first one in the last 30 days', () => {
+    const now = new Date('2026-09-30T12:00:00');
+    const old = measurement('old', '2026-08-30T08:00:00', 90);
+    const first = measurement('first', '2026-08-31T08:00:00', 82);
+    const last = measurement('last', '2026-09-29T08:00:00', 80);
+    expect(getRecentWeightChange([last, old, first], now)).toBe(-2);
+    expect(getRecentWeightChange([old, last], now)).toBeNull();
+    expect(getRecentWeightChange([], now)).toBeNull();
   });
   it('validates required weight and optional measurement ranges', () => {
     expect(validateBodyMeasurement({ ...measurement('bad', '2026-09-20T08:00:00.000Z', 0), bodyFatPercent: 80, waistCm: 10 })).toMatchObject({

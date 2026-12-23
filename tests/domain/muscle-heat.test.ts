@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MuscleContribution, WorkoutSession } from '../../src/domain/models';
-import { heatLevel, leastTrainedLastWeek, muscleSetsThisWeek, muscleWeeks, musclesInWorkout, workoutHeadline } from '../../src/domain/muscleHeat';
+import { dayHeatLevel, heatLevel, leastTrainedLastWeek, muscleSetsThisWeek, muscleWeeks, musclesInWorkout, plannedMuscleSets, rankMuscles, workoutHeadline } from '../../src/domain/muscleHeat';
 import { describeDifference } from '../../src/domain/previousPerformance';
 
 const session = (completedAt: string | null, muscleContribution: MuscleContribution, count: number): WorkoutSession => ({
@@ -14,6 +14,19 @@ const now = new Date('2026-12-23T12:00:00');
 describe('muscle heat', () => {
   it('rises in steps and keeps zero separate', () => {
     expect([0, 0.5, 3.9, 4, 7, 10, 14, 30].map(heatLevel)).toEqual([0, 1, 1, 2, 3, 4, 5, 5]);
+  });
+
+  it('grades a whole day by its working sets', () => {
+    expect([0, 1, 7, 8, 14, 20, 26].map(dayHeatLevel)).toEqual([0, 1, 1, 2, 3, 4, 5]);
+  });
+
+  it('adds up planned sets and ignores exercises missing from the catalog', () => {
+    const exercise = (id: string, muscleContribution: MuscleContribution) => ({ id, name: id, equipment: 'other' as const, muscleContribution, isCustom: false });
+    const item = (exerciseId: string, targetSets: number) => ({ id: exerciseId, exerciseId, targetSets, targetRepMin: 8, targetRepMax: 12, restSeconds: 60, notes: '' });
+    const planned = plannedMuscleSets({ id: 'w', name: 'W', notes: '', exercises: [item('press', 3), item('dip', 2), item('gone', 5)] }, [exercise('press', { chest: 1, triceps: .5 }), exercise('dip', { triceps: 1 })]);
+    expect(planned).toMatchObject({ chest: 3, triceps: 3.5 });
+    expect(rankMuscles(planned)).toEqual(['triceps', 'chest']);
+    expect(rankMuscles(plannedMuscleSets(undefined, []))).toEqual([]);
   });
 
   it('counts from Monday and ignores Sunday and unfinished workouts', () => {

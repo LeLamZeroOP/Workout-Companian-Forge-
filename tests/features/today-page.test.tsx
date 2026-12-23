@@ -25,7 +25,7 @@ describe('Today page', () => {
   });
 
   it('offers to start a workout when programs exist', () => {
-    render(<TodayPage programs={[program]} sessions={[]} onPrimaryAction={() => undefined} />);
+    render(<TodayPage programs={[program]} sessions={[]} onStart={() => undefined} onPrimaryAction={() => undefined} />);
     expect(screen.getByRole('button', { name: 'Start workout' })).toBeInTheDocument();
     expect(screen.getByText('Starter Strength')).toBeInTheDocument();
   });
@@ -72,9 +72,10 @@ describe('Today page', () => {
     render(<TodayPage programs={[program]} sessions={[completed]} onPrimaryAction={() => undefined} now={new Date('2026-09-24T12:00:00.000Z')} />);
     expect(screen.getByText('Latest workout')).toBeInTheDocument();
     expect(screen.getByText('1 session · 1 active day this week')).toBeInTheDocument();
-    const tile = screen.getByText('Sessions this week').closest('section')!;
-    expect(tile).toHaveTextContent('1');
-    expect(tile).toHaveTextContent(`Last on ${new Date('2026-09-23T11:00:00.000Z').toLocaleDateString([], { month: 'short', day: 'numeric' })}`);
+    const latest = within(screen.getByRole('complementary', { name: 'Training overview' })).getByRole('link');
+    expect(latest).toHaveAttribute('href', '#history');
+    expect(latest).toHaveTextContent(completed.workoutName);
+    expect(latest).toHaveTextContent(new Date('2026-09-23T11:00:00.000Z').toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }));
   });
 
   it('suggests the next workout in program order while preserving an explicit selection', async () => {

@@ -34,20 +34,11 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .session-panel h2 { max-width: 570px; margin: 14px 0 16px; font-size: clamp(24px, 3vw, 32px); font-weight: 600; line-height: 1.06; letter-spacing: -.05em; }
 .session-panel p:not(.eyebrow) { max-width: 520px; margin: 0; line-height: 1.55; }
 .overview-panel { overflow: hidden; }
-.metrics-strip { display: grid; grid-template-columns: 1fr 1fr; }
-.stat-block { min-height: 140px; padding: 24px; }
-.stat-block + .stat-block { border-left: 1px solid var(--border); }
 .metric-icon { display: grid; place-items: center; margin-bottom: 28px; }
-.stat-block p { margin: 0 0 5px; color: var(--text-muted); }
-.stat-block strong { display: block; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.stat-block > span:last-child { display: block; margin-top: 6px; color: var(--text-muted); overflow-wrap: anywhere; }
-.recent-card { border-top: 1px solid var(--border); }
-.section-heading, .recent-row, .toolbar, .workout-heading, .exercise-editor-title { display: flex; justify-content: space-between; gap: 16px; }
+.section-heading, .toolbar, .workout-heading, .exercise-editor-title { display: flex; justify-content: space-between; gap: 16px; }
 .section-heading { align-items: center; }
 .section-heading h2, .section-heading h3 { margin: 0; }
-.recent-row { margin-top: 18px; align-items: center; }
-.recent-row div { display: grid; gap: 3px; }
-.recent-row span, .recent-row time, .muted { color: var(--text-muted); font-size: var(--text-md); }
+.muted { color: var(--text-muted); font-size: var(--text-md); }
 .today-secondary-grid { display: grid; grid-template-columns: 1fr 1fr; }
 .today-compact-card { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-key); display: flex; justify-content: space-between; }
 .today-compact-card p:not(.eyebrow) { margin: 0; color: var(--text-muted); font-size: var(--text-md); }
@@ -367,8 +358,6 @@ select { padding-right: 40px; cursor: pointer; appearance: none; background-imag
   .status-pill { display: block; margin-left: auto; }
   .session-panel { min-height: 0; padding: 24px 20px; }
   .session-panel h2 { font-size: clamp(24px, 7vw, 30px); }
-  .metrics-strip { grid-template-columns: 1fr 1fr; }
-  .stat-block { min-height: 140px; padding: 20px; }
   .program-card-grid { grid-template-columns: 1fr; }
   .toolbar .primary-action { width: 100%; }
   .compact-fields, .contribution-grid, .set-inputs { grid-template-columns: 1fr 1fr; }
@@ -418,8 +407,6 @@ select { padding-right: 40px; cursor: pointer; appearance: none; background-imag
 @media (max-width: 380px) {
   .nav-item span { font-size: var(--text-sm); }
   .compact-fields, .contribution-grid { grid-template-columns: 1fr; }
-  .metrics-strip { grid-template-columns: 1fr; }
-  .stat-block + .stat-block { border-left: 0; border-top: 1px solid var(--border); }
 }
 
 @media (forced-colors: active) {
@@ -509,7 +496,6 @@ select { padding-right: 40px; cursor: pointer; appearance: none; background-imag
 }
 
 .training-library { margin: 32px 0; }
-.library-count { color: var(--brand-ink); background: var(--brand-soft); padding: 8px 12px; border-radius: var(--radius-control); font-size: var(--text-sm); white-space: nowrap; }
 .split-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .program-muscle-summary { min-width: 0; max-width: 100%; margin: 18px 0; padding: 18px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .program-muscle-summary .segmented-control { margin: 10px 0; }

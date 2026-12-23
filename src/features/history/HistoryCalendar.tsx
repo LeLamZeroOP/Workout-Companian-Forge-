@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { dayHeatLevel } from '../../domain/muscleHeat';
+import { getSessionSummary } from '../../domain/progress';
 import type { WorkoutSession } from '../../domain/models';
 import { addDays, addMonths, monthWeeks, sessionsByLocalDate } from '../../domain/monthCalendar';
 
@@ -59,12 +61,13 @@ export function HistoryCalendar({ sessions, records, focusDate, selectedDate, to
         const hasRecord = entries.some(session => records.has(session.id));
         const label = `${asDate(date).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}: ${entries.length ? `${entries.length} completed ${entries.length === 1 ? 'session' : 'sessions'}` : 'no sessions'}${hasRecord ? ', heaviest-load record' : ''}${date === today ? ', today' : ''}`;
         return <td key={date} aria-selected={date === selectedDate}>
-          <button type="button" data-date={date} className={`${entries.length ? 'has-workout ' : ''}${date === today ? 'is-today' : ''}`} aria-label={label} aria-current={date === today ? 'date' : undefined} tabIndex={date === focusDate ? 0 : -1} onClick={() => { onFocusDate(date); onSelectDate(date); }} onKeyDown={event => onKeyDown(event, date)}>
+          <button type="button" data-date={date} className={`${entries.length ? `has-workout heat-bg heat-${dayHeatLevel(entries.reduce((sum, session) => sum + getSessionSummary(session).completedSets, 0))} ` : ''}${date === today ? 'is-today' : ''}`} aria-label={label} aria-current={date === today ? 'date' : undefined} tabIndex={date === focusDate ? 0 : -1} onClick={() => { onFocusDate(date); onSelectDate(date); }} onKeyDown={event => onKeyDown(event, date)}>
             <span aria-hidden="true">{asDate(date).getDate()}</span>
             {entries.length > 0 && <i aria-hidden="true" className={hasRecord ? 'is-record' : undefined}>{entries.length > 1 ? entries.length : ''}</i>}
           </button>
         </td>;
       })}</tr>)}</tbody>
     </table>
+    <p className="field-help">Hotter days have more working sets. A ring marks a heaviest-load record.</p>
   </div>;
 }

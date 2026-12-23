@@ -12,6 +12,15 @@ export function heatLevel(sets: number): HeatLevel {
   return sets < 14 ? 4 : 5;
 }
 
+/** A whole day's completed working sets, on the same cold-to-hot steps. */
+export function dayHeatLevel(workingSets: number): HeatLevel {
+  if (workingSets <= 0) return 0;
+  if (workingSets < 8) return 1;
+  if (workingSets < 14) return 2;
+  if (workingSets < 20) return 3;
+  return workingSets < 26 ? 4 : 5;
+}
+
 export function formatSets(sets: number) { return Number(sets.toFixed(1)).toString(); }
 
 function startOfWeek(now: Date, weeksAgo = 0) {
@@ -36,25 +45,31 @@ export function muscleWeeks(sessions: WorkoutSession[], now: Date, count = 4) {
   });
 }
 
-function rank(totals: MuscleContribution) {
+/** Trained muscles, most sets first. */
+export function rankMuscles(totals: MuscleContribution) {
   return muscleGroups.filter(muscle => (totals[muscle] ?? 0) > 0).sort((a, b) => totals[b]! - totals[a]!);
 }
 
-/** Muscles a template trains, most planned sets first. */
-export function musclesInWorkout(workout: WorkoutTemplate | undefined, exercises: ExerciseDefinition[]): MuscleGroup[] {
+/** Weighted sets per muscle that a template plans. */
+export function plannedMuscleSets(workout: WorkoutTemplate | undefined, exercises: ExerciseDefinition[]): MuscleContribution {
   const totals: MuscleContribution = {};
   for (const item of workout?.exercises ?? []) {
     const contribution = exercises.find(exercise => exercise.id === item.exerciseId)?.muscleContribution ?? {};
     for (const muscle of muscleGroups) totals[muscle] = (totals[muscle] ?? 0) + (contribution[muscle] ?? 0) * item.targetSets;
   }
-  return rank(totals);
+  return totals;
+}
+
+/** Muscles a template trains, most planned sets first. */
+export function musclesInWorkout(workout: WorkoutTemplate | undefined, exercises: ExerciseDefinition[]): MuscleGroup[] {
+  return rankMuscles(plannedMuscleSets(workout, exercises));
 }
 
 /** The same ranking for a session already under way. */
 export function musclesInSession(exercises: WorkoutExercise[]): MuscleGroup[] {
   const totals: MuscleContribution = {};
   for (const item of exercises) for (const muscle of muscleGroups) totals[muscle] = (totals[muscle] ?? 0) + (item.muscleContribution[muscle] ?? 0) * item.sets.length;
-  return rank(totals);
+  return rankMuscles(totals);
 }
 
 const singular: MuscleGroup[] = ['chest', 'upperBack'];

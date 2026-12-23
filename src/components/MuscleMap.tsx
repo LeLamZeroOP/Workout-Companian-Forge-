@@ -1,5 +1,5 @@
 import type { MuscleContribution, MuscleGroup } from '../domain/models';
-import { heatLevel, type BodySide } from '../domain/muscleHeat';
+import { heatLevel, rankMuscles, sideFor, type BodySide } from '../domain/muscleHeat';
 
 type Shape = [MuscleGroup | null, string];
 
@@ -37,4 +37,10 @@ export function MuscleMap({ sets, side }: { sets: MuscleContribution; side: Body
       return <g key={index} className={className}><path d={path} /><path d={path} transform="translate(200 0) scale(-1 1)" /></g>;
     })}
   </svg>;
+}
+
+/** A small figure for lists and summaries: both sides, or only the side with the most-trained muscle. */
+export function MuscleFigure({ sets, mainSideOnly = false }: { sets: MuscleContribution; mainSideOnly?: boolean }) {
+  const sides: BodySide[] = mainSideOnly ? [sideFor(rankMuscles(sets)[0])] : ['front', 'back'];
+  return <span className="muscle-figure" aria-hidden="true">{sides.map(side => <MuscleMap key={side} sets={sets} side={side} />)}</span>;
 }

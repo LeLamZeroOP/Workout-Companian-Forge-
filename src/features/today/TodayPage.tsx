@@ -3,9 +3,12 @@ import { SelectControl } from '../../components/SelectControl';
 import { TodayBalance } from './TodayBalance';
 import { TodayHeat } from './TodayHeat';
 import { musclesInSession, musclesInWorkout, muscleSetsThisWeek, workoutHeadline } from '../../domain/muscleHeat';
+import { MuscleFigure } from '../../components/MuscleMap';
+import { getSessionMuscleSets } from '../../domain/muscleSets';
+import { getSessionSummary } from '../../domain/progress';
 import { ProgressMeter } from '../../components/ProgressMeter';
 import type { BodyMeasurement, ExerciseDefinition, FoodLogEntry, NutritionTarget, Program, WorkoutSession } from '../../domain/models';
-import { ArrowRight, CalendarCheck, Check, ChevronRight, Dumbbell, Flame } from 'lucide-react';
+import { ArrowRight, Check, ChevronRight, Dumbbell, Flame } from 'lucide-react';
 import { entriesForDate } from '../../domain/foodDiary';
 import { useCurrentDay } from '../../hooks/useCurrentDay';
 import { localDateString } from '../../domain/calendar';
@@ -37,6 +40,7 @@ export function TodayPage({ programs, lastSelectedProgramId, exercises = [], onS
   const active = sessions.find((session) => session.completedAt === null);
   const completed = sessions.filter((session) => session.completedAt !== null);
   const latest = [...completed].filter(item => Date.parse(item.completedAt!) <= now.getTime()).sort((a, b) => Date.parse(b.completedAt!) - Date.parse(a.completedAt!))[0];
+  const latestSummary = latest && getSessionSummary(latest);
   const activity = weeklyTrainingActivity(sessions, now);
   const weeklyCount = activity.reduce((total, day) => total + day.count, 0);
   const activeSets = active?.exercises.flatMap(item => item.sets) ?? [];
@@ -56,13 +60,13 @@ export function TodayPage({ programs, lastSelectedProgramId, exercises = [], onS
       <div className="today-layout">
       {!isFirstUse && <TodayHeat headline={headline} muscles={muscles} sets={weekSets} />}
       <section className="session-panel" aria-label="Next training action" data-state={active ? 'active' : isFirstUse ? 'first-use' : 'ready'}>
-        <div className="session-card-label"><span><Dumbbell size={18} aria-hidden="true" />{now.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</span>{(active || isFirstUse) && <span className="session-badge">{active ? 'In progress' : 'Set up'}</span>}</div>
+        {(active || isFirstUse) && <div className="session-card-label"><Dumbbell size={18} aria-hidden="true" /><span className="session-badge">{active ? 'In progress' : 'Set up'}</span></div>}
         {active || isFirstUse ? <div>
           <h2>{active ? `${active.workoutName} is in progress` : 'Build your first training plan.'}</h2>
           <p>{active ? `${active.programName} · Started ${new Date(active.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Choose exercises, sets and rest times.'}</p>
         </div> : <h2 className="sr-only">Your next session</h2>}
         {active && <div className="today-resume-preview"><div className="section-heading"><h3>{currentExercise?.exerciseName ?? (activeSets.length && activeCompleted === activeSets.length ? 'All planned sets completed' : 'Your saved session')}</h3>{currentSetIndex >= 0 && <span>Set {currentSetIndex + 1} of {currentExercise!.sets.length}</span>}</div><div className="session-progress"><ProgressMeter label="Active workout completion" value={activeCompleted} max={activeSets.length} /><span><strong>{activeCompleted}</strong> / {activeSets.length} sets done</span></div></div>}
-        {!active && program && onStart && <div className="today-session-choice"><SelectControl label="Program" value={program.id} options={programs.map(item => ({ value: item.id, label: item.name }))} onChange={value => { setChosenProgram(value); setChosenWorkout(''); }} /><SelectControl label="Selected workout" value={workout?.id ?? ''} options={program.workouts.map(item => ({ value: item.id, label: item.name, description: `${item.exercises.length} ${item.exercises.length === 1 ? 'exercise' : 'exercises'}` }))} onChange={setChosenWorkout} />{!chosenWorkout && suggestion?.basedOn && <p className="next-workout-hint">Next in program order, after {suggestion.basedOn.workoutName}.</p>}</div>}
+        {!active && program && onStart && <div className="today-session-choice">{programs.length === 1 ? <p className="today-program">{program.name}</p> : <SelectControl label="Program" value={program.id} options={programs.map(item => ({ value: item.id, label: item.name }))} onChange={value => { setChosenProgram(value); setChosenWorkout(''); }} />}<SelectControl label="Selected workout" value={workout?.id ?? ''} options={program.workouts.map(item => ({ value: item.id, label: item.name, description: `${item.exercises.length} ${item.exercises.length === 1 ? 'exercise' : 'exercises'}` }))} onChange={setChosenWorkout} />{!chosenWorkout && suggestion?.basedOn && <p className="next-workout-hint">Next in program order, after {suggestion.basedOn.workoutName}.</p>}</div>}
         <button className="primary-action" type="button" onClick={() => { if (!active && program && workout && onStart) onStart(program.id, workout.id); else onPrimaryAction(); }}>
           {actionLabel}<ArrowRight size={18} aria-hidden="true" />
         </button>
@@ -78,14 +82,13 @@ export function TodayPage({ programs, lastSelectedProgramId, exercises = [], onS
       </section>
 
       <aside className="overview-panel" aria-label="Training overview">
-        <div className="metrics-strip">
-          <section className="stat-block"><span className="metric-icon"><Flame size={18} aria-hidden="true" /></span><p>Sessions this week</p><strong>{weeklyCount}</strong><span>{latest ? `Last on ${new Date(latest.completedAt!).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : 'None completed yet'}</span></section>
-          <section className="stat-block"><span className="metric-icon"><CalendarCheck size={18} aria-hidden="true" /></span><p>Programs</p><strong>{programs.length}</strong><span>{programs.length > 1 ? `${programs[0]!.name} + ${programs.length - 1} more` : programs[0]?.name ?? 'None yet'}</span></section>
-        </div>
-        <section className="recent-card">
-          <div className="section-heading"><h3>Latest workout</h3><Dumbbell size={20} aria-hidden="true" /></div>
-          {latest ? <div className="recent-row"><div><strong>{latest.workoutName}</strong><span>{latest.programName}</span></div><time dateTime={latest.completedAt!}>{new Date(latest.completedAt!).toLocaleDateString([], { month: 'short', day: 'numeric' })}</time></div> : <p className="muted">Completed workouts will appear here.</p>}
-        </section>
+        <h3>Latest workout</h3>
+        {latest && latestSummary ? <a className="latest-workout" href="#history">
+          <MuscleFigure sets={getSessionMuscleSets(latest)} />
+          <span className="latest-name"><strong>{latest.workoutName}</strong><time dateTime={latest.completedAt!}>{new Date(latest.completedAt!).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</time></span>
+          <span className="latest-totals"><span><strong>{latestSummary.completedSets}</strong> {latestSummary.completedSets === 1 ? 'set' : 'sets'}</span><span><strong>{Math.round(latestSummary.volumeKg).toLocaleString()}</strong> kg</span></span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </a> : <p className="muted">Completed workouts will appear here.</p>}
       </aside>
     </div>
 <div className="section-heading daily-heading"><h2>Your daily balance</h2><span>Body &amp; nutrition</span></div><TodayBalance measurements={bodyMeasurements} entries={todayEntries} targets={nutritionTargets} date={localDate} onLogWeight={onLogWeight} onAddFood={onAddFood} />

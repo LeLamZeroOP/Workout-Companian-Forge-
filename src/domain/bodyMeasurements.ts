@@ -44,6 +44,15 @@ export function getWeightChange(entries: BodyMeasurement[]): number | null {
   return sorted.length > 1 ? sorted[0]!.weightKg - sorted[1]!.weightKg : null;
 }
 
+/** Change from the first entry in the last `days` days to the latest one; null without two entries in that time. */
+export function getRecentWeightChange(entries: BodyMeasurement[], now: Date, days = 30): number | null {
+  const start = new Date(now);
+  start.setDate(start.getDate() - days);
+  const from = localDateKey(start.toISOString());
+  const recent = sortMeasurements(entries).filter(entry => (entry.localDate ?? localDateKey(entry.recordedAt)) >= from);
+  return recent.length > 1 ? recent[0]!.weightKg - recent.at(-1)!.weightKg : null;
+}
+
 export function getWeightTrend(entries: BodyMeasurement[]): Array<{ date: string; weightKg: number; movingAverageKg: number }> {
   const finalByDate = new Map<string, BodyMeasurement>();
   for (const entry of sortMeasurements(entries).reverse()) finalByDate.set(entry.localDate ?? localDateKey(entry.recordedAt), entry);

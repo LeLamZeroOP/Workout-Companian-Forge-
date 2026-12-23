@@ -15,13 +15,15 @@ export interface SettingsPageProps {
   danger?: ReactNode;
   /** Unresolved sync conflicts. They open Account and data and stay announced on every group. */
   conflictCount?: number;
+  /** What each group is set to now, shown in place of its general description. */
+  summaries?: Partial<Record<GroupId, string>>;
 }
 
 /**
  * A list of setting groups: beside the content on wide screens, one sub-view at a time on phones.
  * Every group stays mounted, so a reviewed import, merge or running request survives moving between groups.
  */
-export function SettingsPage({ workout, appearance, account, about, danger, conflictCount = 0 }: SettingsPageProps) {
+export function SettingsPage({ workout, appearance, account, about, danger, conflictCount = 0, summaries = {} }: SettingsPageProps) {
   const phone = useIsPhone();
   const [selected, setSelected] = useState<GroupId | null>(() => conflictCount > 0 ? 'data' : null);
   const rows = useRef(new Map<GroupId, HTMLButtonElement>());
@@ -56,7 +58,7 @@ export function SettingsPage({ workout, appearance, account, about, danger, conf
     <nav className="settings-groups" aria-label="Setting groups" hidden={view === 'detail'}>
       {groups.map(({ id, label, description, Icon }) => <button type="button" key={id} className={id === 'danger' ? 'settings-group is-danger' : 'settings-group'} aria-current={view === 'split' && shown === id ? 'true' : undefined} ref={node => { if (node) rows.current.set(id, node); }} onClick={() => open(id)}>
         <Icon size={18} aria-hidden="true" />
-        <span><strong>{label}</strong><small>{description}</small></span>
+        <span><strong>{label}</strong><small>{summaries[id] ?? description}</small></span>
         {id === 'data' && conflictCount > 0 && <em className="settings-badge">Needs review</em>}
         <ChevronRight size={18} aria-hidden="true" />
       </button>)}

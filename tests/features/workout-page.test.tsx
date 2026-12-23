@@ -41,6 +41,17 @@ describe('workout flow', () => {
     expect(onStart).toHaveBeenCalledWith('starter-program', 'starter-push');
   });
 
+  it('has the next workout in program order ready to begin', async () => {
+    const data = createDefaultData(); const plan = data.programs[0]!; const onStart = vi.fn();
+    const last = createSession(plan, plan.workouts[0]!, data.exercises, '2026-10-07T10:00:00Z');
+    last.completedAt = '2026-10-07T11:00:00Z';
+    render(<StartWorkoutDialog programs={data.programs} catalog={data.exercises} sessions={[last]} initialProgramId={plan.id} onStart={onStart} />);
+    expect(screen.getByRole('radio', { name: /^Pull/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /^Push.*Last done/s })).not.toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Begin guided workout' }));
+    expect(onStart).toHaveBeenCalledWith(plan.id, plan.workouts[1]!.id);
+  });
+
   it('logs and completes the current set, then shows rest', async () => {
     const user = userEvent.setup();
     const data = createDefaultData();

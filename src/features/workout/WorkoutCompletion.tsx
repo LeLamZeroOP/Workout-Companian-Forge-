@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { ArrowRight, Check, Clock3, Layers3, Weight } from 'lucide-react';
+import { MuscleFigure } from '../../components/MuscleMap';
+import { getSessionMuscleSets } from '../../domain/muscleSets';
 import type { WorkoutSession } from '../../domain/models';
 import { getSessionSummary } from '../../domain/progress';
 
@@ -24,8 +26,8 @@ export function WorkoutCompletion({ session, history = [], saveStatus, onNext }:
   const last = lastSameWorkout(session, history);
   const before = last && getSessionSummary(last);
   return <section className="workout-completion analytics-card" aria-label="Finished workout">
-    <div className="completion-check" aria-hidden="true"><Check size={30} strokeWidth={2.5} /></div>
-    <p className="eyebrow">Workout complete</p><h2 ref={heading} tabIndex={-1}>{session.workoutName}</h2>
+    <div className="completion-figure"><MuscleFigure sets={getSessionMuscleSets(session)} /></div>
+    <p className="completion-done"><Check size={18} strokeWidth={2.6} aria-hidden="true" />Workout complete</p><h2 ref={heading} tabIndex={-1}>{session.workoutName}</h2>
     <p className="muted">{session.programName} · {new Date(session.completedAt!).toLocaleDateString([], { month: 'short', day: 'numeric' })}</p>
     <div className="completion-metrics" aria-label="Completion summary">
       <div><Layers3 size={19} aria-hidden="true" /><strong>{summary.completedSets}</strong><span>Working {summary.completedSets === 1 ? 'set' : 'sets'}</span>{before && <small>{change(summary.completedSets, before.completedSets, String)}</small>}</div>

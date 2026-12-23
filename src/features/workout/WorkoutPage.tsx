@@ -39,5 +39,5 @@ export function WorkoutPage({ programs, catalog: savedCatalog = [], sessions, la
   const completed = finished?.scope === storageScope ? sessions.find(session => session.id === finished.id && session.completedAt !== null) : undefined;
   if (completed) return <WorkoutCompletion session={completed} history={sessions} saveStatus={saveStatus} onNext={() => { setFinished(null); setCustom(false); }} />;
   if (custom && onStartCustom) return <CustomWorkoutForm catalog={catalog} onStart={onStartCustom} onCancel={() => setCustom(false)} />;
-  return <StartWorkoutDialog onCustomWorkout={onStartCustom ? () => setCustom(true) : undefined} programs={programs} catalog={catalog} initialProgramId={lastSelectedProgramId} onStart={onStart} />;
+  return <StartWorkoutDialog onCustomWorkout={onStartCustom ? () => setCustom(true) : undefined} programs={programs} sessions={sessions} catalog={catalog} initialProgramId={lastSelectedProgramId} onStart={onStart} />;
 }

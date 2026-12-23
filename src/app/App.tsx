@@ -1,6 +1,7 @@
 import { UnsavedChanges } from '../components/UnsavedChanges';
 import { AppearanceSettings } from '../components/ThemeControl';
-import { useAppliedTheme } from './theme';
+import { useAppliedTheme, useThemePreference } from './theme';
+import { moreSummary, settingsSummaries } from './summaries';
 import { toast } from 'sonner';
 import { useAppRoute } from '../hooks/useAppRoute';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
@@ -74,6 +75,7 @@ function AppContent({ guard }: { guard: (proceed: () => void) => void }) {
   useInputModality();
   const [route, setRoute] = useAppRoute(guard);
   const isMobile = useIsMobile();
+  const theme = useThemePreference();
   const local = useAppData();
   const cloud = useCloudAppData();
   const source = isCloudConfigured ? cloud : local;
@@ -154,7 +156,7 @@ function AppContent({ guard }: { guard: (proceed: () => void) => void }) {
       <main id="main-content" className="main-content" tabIndex={-1}>
         <header className="page-header">
           <div key={route} className="page-title">
-            <p className="eyebrow">{route === 'today' ? new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) : 'Your personal training space'}</p>
+            {route === 'today' && <p className="eyebrow">{new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</p>}
             <h1>{active.label}</h1>
             <p className="page-description">{active.description}</p>
           </div>
@@ -195,6 +197,7 @@ function AppContent({ guard }: { guard: (proceed: () => void) => void }) {
         ) : route === 'settings' ? (
           <SettingsPage
             conflictCount={isCloudConfigured ? cloud.conflictCount : 0}
+            summaries={settingsSummaries(data.settings, theme)}
             workout={<WorkoutPreferencesForm settings={data.settings} onSave={preferences => announceSave(source.saveWorkoutPreferences(preferences), 'Workout preferences saved')} />}
             appearance={<AppearanceSettings />}
             account={isCloudConfigured ? <CloudDataManagement key={cloud.user?.id} accountName={cloud.user?.email ?? 'your account'} onPrepareMerge={cloud.prepareMerge} onCommitMerge={cloud.commitMerge} onReviewConflicts={cloud.reviewConflicts} onResolveConflicts={cloud.resolveConflicts} data={data} onSignOut={() => void cloud.signOut()} pendingCount={cloud.pendingCount} onImport={cloud.importData} onGetDeviceBackup={cloud.getDeviceBackup} /> : <DataManagement section="data" data={data} onImport={local.replaceData} onReset={local.resetData} />}
@@ -203,8 +206,7 @@ function AppContent({ guard }: { guard: (proceed: () => void) => void }) {
           />
         ) : (
           <section className="more-page" aria-label="More destinations">
-            <p className="more-intro">Your history, body log, meals, and local data controls.</p>
-            <div className="more-list">{desktopRoutes.filter((item) => ['history', 'body', 'nutrition', 'settings'].includes(item.id)).map((item) => { const Icon = icons[item.id]; return <button type="button" key={item.id} aria-label={`Open ${item.label}`} onClick={() => setRoute(item.id)}><span className="metric-icon"><Icon size={18} aria-hidden="true" /></span><span><strong>{item.label}</strong><small>{item.description}</small></span><ChevronRight size={18} aria-hidden="true" /></button>; })}</div>
+            <div className="more-list">{desktopRoutes.filter((item) => ['history', 'body', 'nutrition', 'settings'].includes(item.id)).map((item) => { const Icon = icons[item.id]; return <button type="button" key={item.id} aria-label={`Open ${item.label}`} onClick={() => setRoute(item.id)}><span className="metric-icon"><Icon size={18} aria-hidden="true" /></span><span><strong>{item.label}</strong><small>{moreSummary(item.id, data) ?? item.description}</small></span><ChevronRight size={18} aria-hidden="true" /></button>; })}</div>
           </section>
         )}
         </PageScene>
