@@ -92,4 +92,34 @@ describe('ProgramForm', () => {
     render(<ProgramForm initialValue={program} exerciseCatalog={data.exercises.filter(item => item.id === exercise.exerciseId)} onSave={vi.fn()} onCancel={vi.fn()} />);
     expect(screen.getByText('Add exercise', { selector: 'button' })).toBeDisabled();
   });
+
+  it('duplicates a workout beside the original with new ids', async () => {
+    const data = createDefaultData();
+    const save = vi.fn();
+    render(<ProgramForm initialValue={data.programs[0]!} exerciseCatalog={data.exercises} onSave={save} onCancel={vi.fn()} />);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Duplicate workout' })[0]!);
+    await userEvent.click(screen.getByRole('button', { name: 'Save program' }));
+    const workouts = save.mock.calls[0]![0].workouts as typeof data.programs[0]['workouts'];
+    expect(workouts).toHaveLength(data.programs[0]!.workouts.length + 1);
+    const [original, copy] = workouts;
+    expect(copy!.exercises.map(item => item.exerciseId)).toEqual(original!.exercises.map(item => item.exerciseId));
+    const ids = workouts.flatMap(workout => [workout.id, ...workout.exercises.map(item => item.id)]);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('reorders workouts, keeps focus and labels the duration as an estimate', async () => {
+    const data = createDefaultData();
+    const save = vi.fn();
+    const user = userEvent.setup();
+    render(<ProgramForm initialValue={data.programs[0]!} exerciseCatalog={data.exercises} onSave={save} onCancel={vi.fn()} />);
+    expect(screen.getAllByText(/^About \d+ min \(estimate\)$/)).toHaveLength(data.programs[0]!.workouts.length);
+    const down = screen.getAllByRole('button', { name: 'Move workout down' })[0]!;
+    await user.click(down);
+    expect(down).toHaveFocus();
+    await user.click(down);
+    // Now last: "down" is disabled, so focus moves to "up".
+    expect(screen.getAllByRole('button', { name: 'Move workout up' }).at(-1)).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Save program' }));
+    expect(save.mock.calls[0]![0].workouts.at(-1).id).toBe(data.programs[0]!.workouts[0]!.id);
+  });
 });

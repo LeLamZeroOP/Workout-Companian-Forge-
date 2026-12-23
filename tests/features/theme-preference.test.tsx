@@ -14,7 +14,11 @@ describe('theme preference', () => {
 
   it('applies and saves the choice from Settings → Appearance', () => {
     render(<Root />);
-    expect(screen.getByRole('button', { name: 'System theme' })).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(screen.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'System theme' }));
+    expect(localStorage.getItem('forge:theme')).toBe('system');
+    expect(document.documentElement.dataset.theme).toBe('light');
     fireEvent.click(screen.getByRole('button', { name: 'Dark theme' }));
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(localStorage.getItem('forge:theme')).toBe('dark');

@@ -13,6 +13,7 @@ test('mobile can check for updates and safely reload while preserving saved reco
   await page.getByRole('button', { name: 'Save measurement' }).click();
   await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('button', { name: 'Open Settings' }).click();
+  await page.getByRole('button', { name: /^About and updates/ }).click();
   await page.getByRole('button', { name: 'Check for updates' }).click();
   await expect(page.getByText('You’re using the latest available version.')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

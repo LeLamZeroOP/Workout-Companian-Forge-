@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { SessionCorrection } from './SessionCorrection';
-import { ArrowLeft, Clock3, Layers3, Weight } from 'lucide-react';
+import { ArrowLeft, Clock3, Layers3, RotateCcw, Trophy, Weight } from 'lucide-react';
 import type { WorkoutSession } from '../../domain/models';
 import { getSessionSummary } from '../../domain/progress';
 import { getSessionMuscleSets, muscleGroups, muscleLabels } from '../../domain/muscleSets';
@@ -12,7 +12,7 @@ function durationLabel(seconds: number) {
   return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
-export function WorkoutDetail({ session, onBack, onSave }: { onSave?: (session: WorkoutSession) => boolean | void; session: WorkoutSession; onBack: () => void }) {
+export function WorkoutDetail({ session, onBack, onSave, onRepeat, repeatBlocked = false, records = [] }: { onRepeat?: (session: WorkoutSession) => void; repeatBlocked?: boolean; records?: Array<{ exerciseId: string }>; onSave?: (session: WorkoutSession) => boolean | void; session: WorkoutSession; onBack: () => void }) {
   const [editing, setEditing] = useState(false);
   if (editing && onSave) return <SessionCorrection session={session} onSave={next => { if (onSave(next) !== false) setEditing(false); }} onCancel={() => setEditing(false)} />;
   const summary = getSessionSummary(session);
@@ -20,6 +20,7 @@ export function WorkoutDetail({ session, onBack, onSave }: { onSave?: (session: 
   return (
     <section className="detail-layout">
       <button className="text-action back-action" type="button" onClick={onBack}><ArrowLeft size={17} aria-hidden="true" />All workouts</button>
+      {onRepeat && <><button type="button" className="primary-action" disabled={repeatBlocked} onClick={() => onRepeat(session)}><RotateCcw size={16} aria-hidden="true" />Repeat this workout</button>{repeatBlocked && <p className="field-help">Finish or discard your active workout first.</p>}</>}
       {onSave && <button type="button" className="secondary-action" onClick={() => setEditing(true)}>Correct recorded sets</button>}<p className="field-help">Summary counts valid completed working sets; the tables retain warm-ups and original recorded loads.</p><div className="detail-hero">
         <div><p className="eyebrow">{session.programName}</p><h2>{session.workoutName}</h2><p>{new Date(session.completedAt!).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p></div>
         <div className="summary-grid" aria-label="Workout summary">
@@ -36,7 +37,7 @@ export function WorkoutDetail({ session, onBack, onSave }: { onSave?: (session: 
       <div className="exercise-history-list">
         {session.exercises.map((exercise) => (
           <article className="history-exercise" key={exercise.id}>
-            <div className="section-heading"><h3>{exercise.exerciseName}</h3><span className="muted">{exercise.sets.filter((set) => set.completed).length} completed</span></div>
+            <div className="section-heading"><h3>{exercise.exerciseName}</h3>{records.some(record => record.exerciseId === exercise.exerciseId) && <span className="record-badge"><Trophy size={13} aria-hidden="true" />Heaviest load so far</span>}<span className="muted">{exercise.sets.filter((set) => set.completed).length} completed</span></div>
             {exercise.notes && <p className="saved-notes exercise-guidance">{exercise.notes}</p>}
             {!exercise.sets.some(set => set.completed) && <p className="field-help">No completed sets for this movement.</p>}
             <div className="table-scroll"><table className="data-table"><thead><tr><th scope="col">Set</th><th scope="col">Type</th><th scope="col">Weight</th><th scope="col">Reps</th></tr></thead><tbody>

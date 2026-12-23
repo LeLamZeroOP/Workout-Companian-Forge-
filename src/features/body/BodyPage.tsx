@@ -11,6 +11,7 @@ import { MeasurementForm } from './MeasurementForm';
 import { BodyProfileForm } from './BodyProfileForm';
 import { WeightTrendChart } from './WeightTrendChart';
 import { MeasurementHistory } from './MeasurementHistory';
+import { useIsPhone } from '../settings/useIsPhone';
 
 export interface BodyPageProps {
   profile: BodyProfile | null;
@@ -33,6 +34,7 @@ export function BodyPage({ profile, measurements, onSaveProfile, onSaveMeasureme
   const [mode, setMode] = useState<'summary' | 'measurement' | 'profile'>('summary');
   const [editing, setEditing] = useState<BodyMeasurement | undefined>();
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const phone = useIsPhone();
   const latest = getLatestMeasurement(measurements);
   const change = getWeightChange(measurements);
   const sorted = sortMeasurements(measurements);
@@ -49,11 +51,17 @@ export function BodyPage({ profile, measurements, onSaveProfile, onSaveMeasureme
     onSaveNutritionTarget({ id: crypto.randomUUID(), effectiveFrom, mode: 'calculated', caloriesKcal: estimate.midpointKcal, proteinG: macros.proteinG, carbsG: macros.carbsG, fatG: macros.fatG, formulaVersion: estimate.formulaVersion });
   }
 
+  const estimateTitle = estimate?.status === 'estimated' ? `${estimate.targetLowKcal.toLocaleString()} to ${estimate.targetHighKcal.toLocaleString()} kcal` : 'Profile needed';
+  const estimateBody = <>{estimate?.status === 'estimated' && macros ? <><p>Estimated daily target range</p><div className="macro-inline"><span><strong>{macros.proteinG} g</strong>Protein</span><span><strong>{macros.carbsG} g</strong>Carbs</span><span><strong>{macros.fatG} g</strong>Fat</span></div><p className="estimate-note">Estimate based on Mifflin-St Jeor, your latest weight, profile activity and goal. Macro split: 25% protein, 45% carbs, 30% fat. Applying this target is optional.</p></> : <p className="muted">Review your profile and confirm eligibility to see an optional estimate, or choose manual targets.</p>}<div className="form-actions">{estimate?.status === 'estimated' && onSaveNutritionTarget && <button className="primary-action" type="button" onClick={useEstimate}>Use this target</button>}<button className="secondary-action" type="button" onClick={() => setMode('profile')}>{profile ? 'Edit profile' : 'Set up profile'}</button></div></>;
+
   return <section className="analytics-stack body-page">
     {!latest ? <section className="empty-stage body-empty"><p className="eyebrow">Body tracking</p><h2>Start with today's weight.</h2><p>Build a private trend over time, then add a profile if you want calorie and macro estimates.</p><div className="form-actions"><button className="primary-action" type="button" onClick={() => setMode('measurement')}><Scale size={18} aria-hidden="true" />Log weight</button><button className="secondary-action" type="button" onClick={() => setMode('profile')}>Set up profile</button></div></section> : <>
       <div className="body-overview-grid">
         <section className="body-weight-card"><div className="section-heading"><div><p className="eyebrow">Latest weight</p><h2>{latest.weightKg} kg</h2><p className="body-weight-date">Recorded <time dateTime={latest.localDate ?? latest.recordedAt}>{formatDisplayDate(latest.localDate ?? latest.recordedAt)}</time></p></div><Scale size={22} aria-hidden="true" /></div><p className="muted">{change === null ? 'Add another entry to see change.' : `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(1)} kg from previous entry`}</p><button className="primary-action" type="button" onClick={() => setMode('measurement')}><Plus size={17} aria-hidden="true" />Log measurement</button></section>
-        <section className="body-target-card"><div className="section-heading"><div><p className="eyebrow">Nutrition estimate</p><h2>{estimate?.status === 'estimated' ? `${estimate.targetLowKcal.toLocaleString()} to ${estimate.targetHighKcal.toLocaleString()} kcal` : 'Profile needed'}</h2></div></div>{estimate?.status === 'estimated' && macros ? <><p>Estimated daily target range</p><div className="macro-inline"><span><strong>{macros.proteinG} g</strong>Protein</span><span><strong>{macros.carbsG} g</strong>Carbs</span><span><strong>{macros.fatG} g</strong>Fat</span></div><p className="estimate-note">Estimate based on Mifflin-St Jeor, your latest weight, profile activity and goal. Macro split: 25% protein, 45% carbs, 30% fat. Applying this target is optional.</p></> : <p className="muted">Review your profile and confirm eligibility to see an optional estimate, or choose manual targets.</p>}<div className="form-actions">{estimate?.status === 'estimated' && onSaveNutritionTarget && <button className="primary-action" type="button" onClick={useEstimate}>Use this target</button>}<button className="secondary-action" type="button" onClick={() => setMode('profile')}>{profile ? 'Edit profile' : 'Set up profile'}</button></div></section>
+        <section className="body-target-card">{phone
+          // One card with the weight above on phones, so the weight chart starts on the first screen.
+          ? <details className="body-estimate"><summary><span><span className="eyebrow">Nutrition estimate</span><strong>{estimateTitle}</strong></span></summary>{estimateBody}</details>
+          : <><div className="section-heading"><div><p className="eyebrow">Nutrition estimate</p><h2>{estimateTitle}</h2></div></div>{estimateBody}</>}</section>
       </div>
       <section className="analytics-card"><div className="section-heading"><div><p className="eyebrow">Trend</p><h2>Body weight</h2></div></div><WeightTrendChart measurements={measurements} /></section>
       <MeasurementHistory entries={sorted} onEdit={entry => { setEditing(entry); setMode('measurement'); }} onDelete={setDeleteId} />

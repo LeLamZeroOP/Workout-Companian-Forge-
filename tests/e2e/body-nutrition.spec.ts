@@ -277,6 +277,7 @@ test('finishes a workout, corrects history and reuses compatible previous sets',
   await page.getByRole('button', { name: 'Save corrections' }).click();
   await expect(page.getByText('950 kg', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Progress', exact: true }).click();
+  await page.getByText('Data table', { exact: true }).click();
   await expect(page.getByRole('table', { name: 'Exercise trend data' }).getByText('35 kg')).toBeVisible();
   await page.getByRole('button', { name: 'Volume', exact: true }).click();
   await expect(page.getByRole('table', { name: 'Exercise trend data' }).getByText('950 kg')).toBeVisible();

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { SelectControl } from '../../components/SelectControl';
 import { TodayBalance } from './TodayBalance';
+import { TodayHeat } from './TodayHeat';
+import { musclesInSession, musclesInWorkout, muscleSetsThisWeek, workoutHeadline } from '../../domain/muscleHeat';
 import { ProgressMeter } from '../../components/ProgressMeter';
 import type { BodyMeasurement, ExerciseDefinition, FoodLogEntry, NutritionTarget, Program, WorkoutSession } from '../../domain/models';
 import { ArrowRight, CalendarCheck, Check, ChevronRight, Dumbbell, Flame } from 'lucide-react';
@@ -45,19 +47,22 @@ export function TodayPage({ programs, lastSelectedProgramId, exercises = [], onS
   const actionLabel = active ? 'Resume workout' : isFirstUse ? 'Create first program' : 'Start workout';
   const localDate = localDateString(now);
   const todayEntries = entriesForDate(nutritionEntries, localDate);
+  const weekSets = muscleSetsThisWeek(sessions, now);
+  const muscles = active ? musclesInSession(active.exercises) : musclesInWorkout(workout, exercises);
+  const headline: [string, string?] = active ? ['Pick up where you left off.'] : workoutHeadline(workout?.name ?? 'Your next workout', muscles, weekSets);
 
   return (
     <div className="today-stack">
       <div className="today-layout">
+      {!isFirstUse && <TodayHeat headline={headline} muscles={muscles} sets={weekSets} />}
       <section className="session-panel" aria-label="Next training action" data-state={active ? 'active' : isFirstUse ? 'first-use' : 'ready'}>
-        <div className="session-card-label"><span><Dumbbell size={18} aria-hidden="true" />Training</span><span className="session-badge">{active ? 'In progress' : isFirstUse ? 'Set up' : 'Ready when you are'}</span></div>
-        <div>
-          <p className="eyebrow">{now.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</p>
-          <h2>{active ? `${active.workoutName} is in progress` : isFirstUse ? 'Build your first training plan.' : 'Your next session'}</h2>
-          <p>{active ? `${active.programName} · Started ${new Date(active.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : isFirstUse ? 'Choose your exercises, sets and rest times. Then follow your plan, one set at a time.' : 'Your exercises, sets and rest are ready. Choose a workout to begin.'}</p>
-        </div>
+        <div className="session-card-label"><span><Dumbbell size={18} aria-hidden="true" />{now.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</span>{(active || isFirstUse) && <span className="session-badge">{active ? 'In progress' : 'Set up'}</span>}</div>
+        {active || isFirstUse ? <div>
+          <h2>{active ? `${active.workoutName} is in progress` : 'Build your first training plan.'}</h2>
+          <p>{active ? `${active.programName} · Started ${new Date(active.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Choose exercises, sets and rest times.'}</p>
+        </div> : <h2 className="sr-only">Your next session</h2>}
         {active && <div className="today-resume-preview"><div className="section-heading"><h3>{currentExercise?.exerciseName ?? (activeSets.length && activeCompleted === activeSets.length ? 'All planned sets completed' : 'Your saved session')}</h3>{currentSetIndex >= 0 && <span>Set {currentSetIndex + 1} of {currentExercise!.sets.length}</span>}</div><div className="session-progress"><ProgressMeter label="Active workout completion" value={activeCompleted} max={activeSets.length} /><span><strong>{activeCompleted}</strong> / {activeSets.length} sets done</span></div></div>}
-        {!active && program && onStart && <div className="today-session-choice"><SelectControl label="Program" value={program.id} options={programs.map(item => ({ value: item.id, label: item.name }))} onChange={value => { setChosenProgram(value); setChosenWorkout(''); }} /><SelectControl label="Selected workout" value={workout?.id ?? ''} options={program.workouts.map(item => ({ value: item.id, label: item.name, description: `${item.exercises.length} ${item.exercises.length === 1 ? 'exercise' : 'exercises'}` }))} onChange={setChosenWorkout} />{!chosenWorkout && suggestion?.basedOn && <p className="next-workout-hint">Next in program order, after {suggestion.basedOn.workoutName}. You can choose any workout.</p>}</div>}
+        {!active && program && onStart && <div className="today-session-choice"><SelectControl label="Program" value={program.id} options={programs.map(item => ({ value: item.id, label: item.name }))} onChange={value => { setChosenProgram(value); setChosenWorkout(''); }} /><SelectControl label="Selected workout" value={workout?.id ?? ''} options={program.workouts.map(item => ({ value: item.id, label: item.name, description: `${item.exercises.length} ${item.exercises.length === 1 ? 'exercise' : 'exercises'}` }))} onChange={setChosenWorkout} />{!chosenWorkout && suggestion?.basedOn && <p className="next-workout-hint">Next in program order, after {suggestion.basedOn.workoutName}.</p>}</div>}
         <button className="primary-action" type="button" onClick={() => { if (!active && program && workout && onStart) onStart(program.id, workout.id); else onPrimaryAction(); }}>
           {actionLabel}<ArrowRight size={18} aria-hidden="true" />
         </button>
@@ -65,7 +70,11 @@ export function TodayPage({ programs, lastSelectedProgramId, exercises = [], onS
           <summary><span><strong>Session preview</strong><small>{workout.exercises.length} {workout.exercises.length === 1 ? 'exercise' : 'exercises'} · {workout.exercises.reduce((count, item) => count + item.targetSets, 0)} planned sets</small></span><ChevronRight size={18} aria-hidden="true" /></summary>
           <ol className="today-preview">{workout.exercises.map(item => <li key={item.id}><span>{exercises.find(exercise => exercise.id === item.exerciseId)?.name ?? 'Exercise'}</span><small>{item.targetSets} × {item.targetRepMin}–{item.targetRepMax}</small></li>)}{!workout.exercises.length && <li>Add exercises to this workout in Programs.</li>}</ol>
         </details>}
+      </section>
 
+      <section className="activity-band" aria-label="Weekly activity">
+        <div className="activity-band-copy"><span className="activity-symbol"><Flame size={24} aria-hidden="true" /></span><div><h2>This week</h2><p>{weeklyCount} {weeklyCount === 1 ? 'session' : 'sessions'} · {activity.filter(day => day.count > 0).length} active {activity.filter(day => day.count > 0).length === 1 ? 'day' : 'days'} this week</p></div></div>
+        <ol className="activity-days" aria-label="Workouts this week">{activity.map(day => <li key={day.date} className={`${day.isToday ? 'is-today ' : ''}${day.count ? 'has-workout' : ''}`}><span aria-hidden="true">{day.day.toLocaleDateString([], { weekday: 'short' })}</span><div aria-hidden="true">{day.count ? <Check size={18} strokeWidth={2.6} /> : day.day.getDate()}</div><span className="sr-only">{day.day.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}: {day.count} completed {day.count === 1 ? 'session' : 'sessions'}{day.isToday ? ', today' : ''}</span></li>)}</ol>
       </section>
 
       <aside className="overview-panel" aria-label="Training overview">
@@ -79,10 +88,6 @@ export function TodayPage({ programs, lastSelectedProgramId, exercises = [], onS
         </section>
       </aside>
     </div>
-      <section className="activity-band" aria-label="Weekly activity">
-        <div className="activity-band-copy"><span className="activity-symbol"><Flame size={24} aria-hidden="true" /></span><div><p className="eyebrow">Completed workouts</p><h2>Your week in motion</h2><p>{weeklyCount} {weeklyCount === 1 ? 'session' : 'sessions'} · {activity.filter(day => day.count > 0).length} active {activity.filter(day => day.count > 0).length === 1 ? 'day' : 'days'} this week</p></div></div>
-        <ol className="activity-days" aria-label="Workouts this week">{activity.map(day => <li key={day.date} className={`${day.isToday ? 'is-today ' : ''}${day.count ? 'has-workout' : ''}`}><span aria-hidden="true">{day.day.toLocaleDateString([], { weekday: 'short' })}</span><div aria-hidden="true">{day.count ? <Check size={18} strokeWidth={2.6} /> : day.day.getDate()}</div><span className="sr-only">{day.day.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}: {day.count} completed {day.count === 1 ? 'session' : 'sessions'}{day.isToday ? ', today' : ''}</span></li>)}</ol>
-      </section>
 <div className="section-heading daily-heading"><h2>Your daily balance</h2><span>Body &amp; nutrition</span></div><TodayBalance measurements={bodyMeasurements} entries={todayEntries} targets={nutritionTargets} date={localDate} onLogWeight={onLogWeight} onAddFood={onAddFood} />
     </div>
   );

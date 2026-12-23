@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 
-type Props = { showCheck: boolean; onToday: boolean; blockedReason?: string; onOpenToday: () => void };
+/** `checkOnly` is the Settings copy: it checks for a new version and leaves applying it to the app-wide notice. */
+type Props = { showCheck?: boolean; checkOnly?: boolean; onToday?: boolean; blockedReason?: string; onOpenToday?: () => void };
 
-export function AppUpdate({ showCheck, onToday, blockedReason, onOpenToday }: Props) {
+export function AppUpdate({ showCheck = false, checkOnly = false, onToday = false, blockedReason, onOpenToday }: Props) {
   const [registration, setRegistration] = useState<ServiceWorkerRegistration>();
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -77,6 +78,13 @@ export function AppUpdate({ showCheck, onToday, blockedReason, onOpenToday }: Pr
     };
     registration.waiting.postMessage({ type: 'FORGE_APPLY_UPDATE' }, [channel.port2]);
   }
+
+  if (checkOnly) return <section className="analytics-card app-update" aria-label="Check for updates">
+    <p className="eyebrow">This device</p><h2>App updates</h2>
+    <p>{ready ? 'An update is ready. Use the notice at the top of the page to apply it.' : 'Check for the latest features on this device.'}</p>
+    {!ready && <div className="form-actions"><button type="button" className="secondary-action" disabled={busy || !registration} onClick={() => void check()}>{busy ? 'Checking…' : 'Check for updates'}</button></div>}
+    {message && <p role="status">{message}</p>}
+  </section>;
 
   if (!ready && !showCheck) return null;
   return <section className="analytics-card app-update" aria-label="App updates">

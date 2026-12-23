@@ -25,3 +25,16 @@ export function previousPerformanceForOccurrence(sessionId: string, startedAt: s
   }
   return undefined;
 }
+
+type SetValues = { weightKg: number; reps: number };
+
+/** Compares two sets in plain words, load first. */
+export function describeDifference(current: SetValues, previous: SetValues) {
+  const load = Math.round((current.weightKg - previous.weightKg) * 100) / 100;
+  const reps = current.reps - previous.reps;
+  const parts = [
+    load !== 0 && `${Math.abs(load)} kg ${load > 0 ? 'more' : 'less'}`,
+    reps !== 0 && `${Math.abs(reps)} ${Math.abs(reps) === 1 ? 'rep' : 'reps'} ${reps > 0 ? 'more' : 'fewer'}`,
+  ].filter(Boolean);
+  return parts.length ? `${parts.join(', ')} than last time` : 'Same as last time';
+}

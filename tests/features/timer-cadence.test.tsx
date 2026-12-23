@@ -15,7 +15,7 @@ describe('workout timer cadence', () => {
   });
 
   it('updates rest time at the next true second boundary', () => {
-    render(<RestTimer rest={{ exerciseId: 'exercise', afterSetId: 'set', startedAt: '2026-09-29T10:00:00.000Z', endsAt: '2026-09-29T10:00:02.000Z', durationSeconds: 2 }} now={() => new Date().toISOString()} onElapsed={vi.fn()} onExtend={vi.fn()} onSkip={vi.fn()} />);
+    render(<RestTimer rest={{ exerciseId: 'exercise', afterSetId: 'set', startedAt: '2026-09-29T10:00:00.000Z', endsAt: '2026-09-29T10:00:02.000Z', durationSeconds: 2 }} now={() => new Date().toISOString()} onElapsed={vi.fn()} onAdjust={vi.fn()} onSkip={vi.fn()} />);
     expect(screen.getByText('0:02')).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(260); });
     expect(screen.getByText('0:01')).toBeInTheDocument();

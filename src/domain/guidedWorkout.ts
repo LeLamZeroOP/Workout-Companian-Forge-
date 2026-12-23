@@ -44,13 +44,21 @@ export function skipRest(session: WorkoutSession): WorkoutSession {
   return next;
 }
 
-export function extendRest(session: WorkoutSession, seconds: 30): WorkoutSession {
+export function extendRest(session: WorkoutSession, seconds: number): WorkoutSession {
   if (!session.guide.restTimer) return session;
   const next = structuredClone(session);
   const rest = next.guide.restTimer!;
   rest.endsAt = new Date(new Date(rest.endsAt).getTime() + seconds * 1000).toISOString();
   rest.durationSeconds += seconds;
   return next;
+}
+
+/** Lengthens or shortens a running rest. Cutting at least what is left ends it, like skipping. */
+export function adjustRest(session: WorkoutSession, seconds: number, now: string): WorkoutSession {
+  const rest = session.guide.restTimer;
+  if (!rest) return session;
+  if (new Date(rest.endsAt).getTime() + seconds * 1000 <= new Date(now).getTime()) return skipRest(session);
+  return extendRest(session, seconds);
 }
 
 export function getRemainingRestSeconds(rest: RestTimerState, now: string): number {
@@ -69,5 +77,13 @@ export function undoGuidedSet(session: WorkoutSession, exerciseId: Id, setId: Id
   const next = selectGuidedSet(session, exerciseId, setId);
   if (next === session) return session;
   next.exercises.find(exercise => exercise.id === exerciseId)!.sets.find(set => set.id === setId)!.completed = false;
+  return next;
+}
+
+/** A completed set whose values were blanked is no longer a result, so it returns to the unfinished sets. */
+export function reopenInvalidSets(session: WorkoutSession): WorkoutSession {
+  if (!session.exercises.some(exercise => exercise.sets.some(set => set.completed && !validSetValues(set)))) return session;
+  const next = structuredClone(session);
+  for (const set of next.exercises.flatMap(exercise => exercise.sets)) if (set.completed && !validSetValues(set)) set.completed = false;
   return next;
 }

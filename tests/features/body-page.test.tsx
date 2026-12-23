@@ -70,3 +70,15 @@ it('requires renewed eligibility for legacy profiles instead of assuming consent
   expect(screen.getByText(/confirm eligibility to see an optional estimate/i)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Use this target' })).not.toBeInTheDocument();
 });
+
+it('folds the nutrition estimate away on phones so the chart comes sooner', () => {
+  const original = window.matchMedia;
+  Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }) });
+  try {
+    render(<BodyHarness initialProfile={profile} initialMeasurements={[measurement]} />);
+    const estimate = screen.getByText(/2,500.*3,050 kcal/).closest('details');
+    expect(estimate).not.toBeNull();
+    expect(estimate).not.toHaveAttribute('open');
+    expect(screen.getByRole('button', { name: 'Edit profile' }).closest('details')).toBe(estimate);
+  } finally { Object.defineProperty(window, 'matchMedia', { configurable: true, value: original }); }
+});

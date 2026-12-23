@@ -283,9 +283,9 @@ select { padding-right: 40px; cursor: pointer; appearance: none; background-imag
 .nutrition-target-tools > .secondary-action { margin-left: auto; flex: none; }
 .date-switcher { display: flex; align-items: center; gap: 7px; }
 .date-switcher input { min-height: 40px; }
-.macro-summary { display: grid; grid-template-columns: 1.35fr repeat(3, 1fr); border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-key); overflow: hidden; }
+.macro-summary { display: grid; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-key); overflow: hidden; }
 .macro-metric { min-width: 0; }
-.macro-metric + .macro-metric { border-left: 1px solid var(--border); }
+.macro-metric ~ .macro-metric { border-left: 1px solid var(--border); }
 .macro-metric > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .macro-metric span, .macro-metric p { color: var(--text-muted); font-size: var(--text-sm); }
 .macro-metric strong { color: var(--text); font-variant-numeric: tabular-nums; }
@@ -404,11 +404,7 @@ select { padding-right: 40px; cursor: pointer; appearance: none; background-imag
   .date-switcher { flex-wrap: wrap; }
   .date-switcher label { flex: 1; }
   .date-switcher input { width: 100%; }
-  .macro-summary { grid-template-columns: 1fr 1fr; }
   .meal-grid { grid-template-columns: 1fr; }
-  .macro-metric + .macro-metric { border-left: 0; border-top: 0; }
-  .macro-metric:nth-child(even) { border-left: 1px solid var(--border); }
-  .macro-metric:nth-child(n+3) { border-top: 1px solid var(--border); }
   .meal-card { min-height: 170px; }
   .food-dialog { padding: 20px 16px; }
   .amount-preview { grid-template-columns: 1fr 1fr; }
@@ -561,6 +557,8 @@ select { padding-right: 40px; cursor: pointer; appearance: none; background-imag
 .session-editor-stats { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; color: var(--editor-header-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .session-editor-body { padding: 6px 28px 24px; }
 .program-editor .exercise-editor { margin: 0; padding: 22px 0; }
+.workout-order-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.workout-order-actions .secondary-action { min-height: 44px; }
 .exercise-editor-order { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; font-size: var(--text-sm); color: var(--brand-muted); font-variant-numeric: tabular-nums; }
 .exercise-editor-order > span:first-child { color: var(--brand-ink); text-transform: uppercase; font-weight: 650; letter-spacing: 1px; }
 .exercise-editor-order > span:last-child { background: var(--brand-soft); border-radius: 6px; padding: 5px 8px; }
@@ -671,6 +669,7 @@ select { padding-right: 40px; cursor: pointer; appearance: none; background-imag
 .session-live > span { width: 7px; height: 7px; flex-shrink: 0; border-radius: var(--radius-round); background: var(--success); }
 .session-live p:last-child { margin: 0; font-size: var(--text-md); color: var(--text-secondary); overflow-wrap: anywhere; }
 .active-workout .elapsed { flex-shrink: 0; }
+.workout-minimise { display: none; }
 .active-workout .elapsed strong { font-size: var(--text-2xl); line-height: 1.25; }
 .training-workspace { grid-template-columns: minmax(0, 1fr) 270px; }
 .training-workspace .current-set { min-height: 0; padding: 28px; }
@@ -693,10 +692,12 @@ select { padding-right: 40px; cursor: pointer; appearance: none; background-imag
 .exercise-prescription span + span { padding-left: 14px; border-left: 1px solid var(--border-strong); }
 .exercise-focus .exercise-guidance { margin: 12px 0 0; }
 .training-workspace .set-tools { margin: 22px 0 14px; }
-.training-workspace .set-tools .choice-group { width: 100%; }
+.training-workspace .set-tools .choice-group { width: auto; }
 .training-workspace .set-tools legend { margin-bottom: 7px; font-size: var(--text-sm); }
-.training-workspace .set-tools .choice-options { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: var(--radius-control); gap: 4px; }
-.training-workspace .set-tools .choice-card { width: 100%; min-height: 44px; margin: 0; justify-content: center; border: 1px solid transparent; border-radius: 7px; background: transparent; box-shadow: none; padding: 8px; }
+.set-entry-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; margin: 18px 0 14px; }
+.training-workspace .set-entry-bar .set-tools, .set-entry-bar .previous-set-hint { margin: 0; }
+.training-workspace .set-tools .choice-options { display: inline-flex; flex-wrap: wrap; padding: 2px; border-radius: var(--radius-control); gap: 2px; }
+.training-workspace .set-tools .choice-card { width: auto; min-height: 44px; margin: 0; justify-content: center; border: 1px solid transparent; border-radius: 7px; background: transparent; box-shadow: none; padding: 8px 12px; }
 .training-workspace .set-tools .choice-card-copy { flex: 0 1 auto; }
 .training-workspace .set-tools .choice-card-copy strong { font-size: var(--text-md); font-weight: 500; }
 .training-workspace .set-tools .choice-card:has(input:checked) strong { color: var(--brand-ink); font-weight: 600; }
@@ -704,11 +705,18 @@ select { padding-right: 40px; cursor: pointer; appearance: none; background-imag
 .previous-set-hint { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; margin: -2px 0 8px; font-size: var(--text-sm); color: var(--text-muted); }
 .previous-set-hint strong { color: var(--text-secondary); font-weight: 500; margin-left: 5px; font-variant-numeric: tabular-nums; }
 .previous-set-hint .text-action { font-size: var(--text-sm); min-height: 44px; color: var(--brand-ink); padding-inline: 8px; }
-.training-workspace .set-inputs { margin: 0 0 16px; gap: 14px; }
-.training-workspace .set-inputs label > span { display: flex; justify-content: space-between; font-size: var(--text-md); }
+.training-workspace .set-inputs { margin: 0 0 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr)); gap: 14px; }
+.training-workspace .set-field { display: grid; gap: 6px; min-width: 0; color: var(--text-secondary); }
+.training-workspace .set-stepper { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 6px; }
+.training-workspace .set-stepper .icon-button { width: 44px; height: 100%; min-height: 44px; padding: 0; }
+.training-workspace .set-field > label { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-md); }
+.training-workspace .set-field > label > span { display: flex; gap: 6px; }
+.training-workspace .set-inputs .set-suggestion-tag { color: var(--brand-ink); font-weight: 600; }
 .training-workspace .set-inputs small { font-size: var(--text-sm); color: var(--text-muted); }
-.training-workspace .set-inputs input { min-height: 80px; padding: 12px 16px; font-size: 36px; line-height: 1.2; letter-spacing: -.03em; }
+.training-workspace .set-inputs input { width: 100%; min-width: 0; text-align: center; min-height: 80px; padding: 12px 8px; font-size: 36px; line-height: 1.2; letter-spacing: -.03em; }
 .training-workspace .set-inputs input::placeholder { color: var(--border-strong); font-weight: 400; }
+.training-workspace .set-inputs [data-suggested] input { border: 1px dashed var(--brand-ink); }
+.training-workspace .set-inputs [data-suggested] input::placeholder { color: var(--brand-ink); font-style: italic; }
 .training-workspace .complete-button { width: 100%; min-height: 56px; font-size: var(--text-body); }
 .draft-hint { margin: 12px 0 0; line-height: 1.6; max-width: 54ch; }
 .exercise-log { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--border); min-width: 0; }
@@ -719,6 +727,9 @@ select { padding-right: 40px; cursor: pointer; appearance: none; background-imag
 .workout-set-table tr[aria-current='step'] { background: var(--surface-raised); }
 .workout-set-table tr[aria-current='step'] > th:first-child { border-left: 2px solid var(--accent); }
 .workout-set-table .text-action { min-height: 44px; font-size: var(--text-sm); padding-inline: 6px; }
+.workout-set-table tbody tr { cursor: pointer; }
+.workout-set-table .set-select { min-width: 44px; min-height: 44px; padding: 2px 6px; border: 0; border-radius: var(--radius-small); background: transparent; color: var(--brand-ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.workout-set-table .set-pending { color: var(--text-muted); font-size: var(--text-sm); }
 .workout-set-table .logged-set td:nth-child(3) { color: var(--success); font-weight: 600; }
 .exercise-log .previous-performance { margin: 12px 0 0; font-size: var(--text-sm); color: var(--text-muted); }
 .set-log-actions { margin-top: 8px; }
@@ -751,6 +762,7 @@ select { padding-right: 40px; cursor: pointer; appearance: none; background-imag
 .training-workspace .inline-rest { margin: 22px 0 0; padding: 20px; }
 .training-workspace .inline-rest strong { font-size: 48px; line-height: 1.15; letter-spacing: -.045em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .training-workspace .inline-rest .form-actions button { min-height: 44px; }
+.training-workspace .inline-rest .progress-meter-track { width: 100%; }
 .rest-next { margin: 12px 0 0; color: var(--text-muted); font-size: var(--text-sm); }
 .rest-next strong { color: var(--text-secondary); font-weight: 500; }
 .training-workspace .finish-panel { min-height: 0; padding: 28px 18px; margin-top: 22px; box-shadow: none; gap: 12px; }
@@ -796,10 +808,11 @@ select { padding-right: 40px; cursor: pointer; appearance: none; background-imag
   .session-overview .text-action { flex-shrink: 0; }
   .exercise-focus h3 { font-size: var(--text-5xl); }
   .exercise-focus .set-meta { gap: 10px; }
-  .training-workspace .set-tools { margin-top: 18px; }
+  .set-entry-bar { margin: 10px 0 8px; gap: 4px; }
+  .set-entry-bar .previous-set-hint > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .training-workspace .set-tools .choice-card { font-size: var(--text-md); }
-  .training-workspace .set-inputs { gap: 12px; margin-bottom: 12px; }
-  .training-workspace .set-inputs input { min-height: 72px; padding: 10px 14px; }
+  .training-workspace .set-inputs { gap: 10px; margin-bottom: 12px; }
+  .training-workspace .set-inputs input { min-height: 60px; padding: 8px; }
   .training-workspace .complete-button { min-height: 52px; }
   .training-workspace .exercise-queue { padding: 18px; }
   .exercise-log { margin-top: 22px; padding-top: 18px; }
@@ -882,9 +895,7 @@ select { padding-right: 40px; cursor: pointer; appearance: none; background-imag
   .session-overview { padding-bottom: 12px; margin-bottom: 12px; }
   .exercise-focus .set-meta { margin-bottom: 4px; }
   .exercise-focus .session-edit-heading { margin-bottom: 6px; }
-  .training-workspace .set-tools { margin: 12px 0 10px; }
-  .previous-set-hint { margin-bottom: 4px; }
-  .training-workspace .set-inputs input { min-height: 64px; }
+  .training-workspace .set-inputs input { min-height: 52px; }
   .training-workspace .complete-button { min-height: 48px; }
 }
 .app-update { margin-bottom: 20px; }

@@ -137,7 +137,7 @@ describe('workout flow', () => {
     expect(screen.getByRole('button', { name: 'Complete set' })).toBeEnabled();
   });
 
-  it('extends rest by 30 seconds and can skip to the next set', async () => {
+  it('extends rest in 15-second steps and can skip to the next set', async () => {
     const user = userEvent.setup();
     const data = createDefaultData();
     const program = data.programs[0]!;
@@ -149,7 +149,8 @@ describe('workout flow', () => {
     const resting = completeGuidedSet(started, firstExercise.id, firstSet.id, '2026-09-23T10:00:00.000Z');
     const onChange = vi.fn();
     render(<GuidedWorkout session={resting} onChange={onChange} onFinish={() => undefined} onDiscard={() => undefined} now={() => '2026-09-23T10:00:10.000Z'} />);
-    await user.click(screen.getByRole('button', { name: '+30 sec' }));
+    await user.click(screen.getByRole('button', { name: 'Rest 15 seconds more' }));
+    await user.click(screen.getByRole('button', { name: 'Rest 15 seconds more' }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ guide: expect.objectContaining({ restTimer: expect.objectContaining({ endsAt: '2026-09-23T10:02:00.000Z' }) }) }));
     await user.click(screen.getByRole('button', { name: 'Skip rest' }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ guide: expect.objectContaining({ currentSetId: firstExercise.sets[1]!.id, restTimer: null }) }));

@@ -8,11 +8,12 @@ const listeners = new Set<() => void>();
 let memory: ThemePreference | null = null;
 
 export function getThemePreference(): ThemePreference {
+  // Ember is designed dark first, so dark is the starting theme until another is chosen.
   try {
     const saved = localStorage.getItem(storageKey);
-    return saved === 'light' || saved === 'dark' ? saved : 'system';
+    return saved === 'light' || saved === 'system' ? saved : 'dark';
   } catch {
-    return 'system';
+    return 'dark';
   }
 }
 
@@ -44,7 +45,7 @@ function subscribe(listener: () => void) {
 }
 
 export function useThemePreference() {
-  return useSyncExternalStore(subscribe, snapshot, () => 'system' as const);
+  return useSyncExternalStore(subscribe, snapshot, () => 'dark' as const);
 }
 
 /** Applies the saved theme to the document and browser chrome, following the system when asked. */
@@ -55,7 +56,7 @@ export function useAppliedTheme() {
     const apply = () => {
       const resolved = theme === 'system' ? media?.matches ? 'dark' : 'light' : theme;
       document.documentElement.dataset.theme = resolved;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#111114' : '#f5f5f7');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#26282c' : '#eceae7');
     };
     apply();
     media?.addEventListener('change', apply);

@@ -21,7 +21,6 @@ test('adds an exercise to an empty active workout and restores it on reload', as
   await expect(page.getByRole('heading', { name: 'Lat Pulldown', exact: true })).toBeVisible();
   await expect(page.getByLabel('Weight in kilograms')).toHaveValue('');
   await page.reload();
-  await page.getByRole('navigation', { name: 'Mobile primary' }).getByRole('button', { name: 'Workout', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Lat Pulldown', exact: true })).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('workout-tracker:data')!));
   expect(saved.sessions[0].exercises[0].sets).toHaveLength(3);
@@ -57,7 +56,6 @@ test('edits an active workout, preserves completed movement history, and restore
   await page.getByLabel('Session notes').fill('Session-only changes');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await page.reload();
-  await page.getByRole('navigation', { name: 'Mobile primary' }).getByRole('button', { name: 'Workout', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Editing test' })).toBeVisible();
   await expect(page.getByText('Test tempo', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

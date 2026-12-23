@@ -1,6 +1,7 @@
 import { CustomWorkoutForm } from './CustomWorkoutForm';
 import { OverlayPresence } from '../../components/OverlayPresence';
 import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import type { ExerciseDefinition, Program, WorkoutPreferences, WorkoutSession, WorkoutTemplate } from '../../domain/models';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useElapsedTime } from '../../hooks/useElapsedTime';
@@ -21,7 +22,7 @@ function ActiveWorkout({ program, onSaveProgram, session, catalog, onChange, onF
     if (accepted) setConfirmDiscard(false);
     else setDiscardError('This workout could not be discarded. Keep the app open and retry.');
   }
-  return <section className="active-workout"><div className="workout-heading"><div className="session-live"><span aria-hidden="true" /><div><p className="eyebrow">In progress</p><p>{session.programName}</p></div></div><ElapsedDisplay startedAt={session.startedAt} /></div><GuidedWorkout restAlertSound={restAlertSound} restAlertVibration={restAlertVibration} key={`${storageScope}:${session.id}`} program={program} onSaveProgram={onSaveProgram} catalog={catalog} storageScope={storageScope} history={history} session={session} onChange={onChange} onFinish={onFinish} onDiscard={() => { setDiscardError(''); setConfirmDiscard(true); }} /><OverlayPresence>{confirmDiscard && <ConfirmDialog error={discardError} title="Discard this workout?" message="All entries from this unfinished session will be removed." confirmLabel="Discard workout" onCancel={() => setConfirmDiscard(false)} onConfirm={discard} />}</OverlayPresence></section>;
+  return <section className="active-workout"><div className="workout-heading"><a className="secondary-action workout-minimise" href="#today" aria-label="Minimise workout"><ChevronDown size={18} aria-hidden="true" />Minimise</a><div className="session-live"><span aria-hidden="true" /><div><p className="eyebrow">In progress</p><p>{session.programName}</p></div></div><ElapsedDisplay startedAt={session.startedAt} /></div><GuidedWorkout restAlertSound={restAlertSound} restAlertVibration={restAlertVibration} key={`${storageScope}:${session.id}`} program={program} onSaveProgram={onSaveProgram} catalog={catalog} storageScope={storageScope} history={history} session={session} onChange={onChange} onFinish={onFinish} onDiscard={() => { setDiscardError(''); setConfirmDiscard(true); }} /><OverlayPresence>{confirmDiscard && <ConfirmDialog error={discardError} title="Discard this workout?" message="All entries from this unfinished session will be removed." confirmLabel="Discard workout" onCancel={() => setConfirmDiscard(false)} onConfirm={discard} />}</OverlayPresence></section>;
 }
 
 function ElapsedDisplay({ startedAt }: { startedAt: string }) {
@@ -36,7 +37,7 @@ export function WorkoutPage({ programs, catalog: savedCatalog = [], sessions, la
   const active = sessions.find((session) => session.completedAt === null);
   if (active) return <ActiveWorkout program={programs.find(item => item.id === active.programId)} onSaveProgram={onSaveProgram} restAlertSound={restAlertSound} restAlertVibration={restAlertVibration} catalog={catalog} history={sessions} storageScope={storageScope} session={active} keepScreenAwake={keepScreenAwake} onChange={onChange} onFinish={() => { const accepted = onFinish(active.id); if (accepted !== false) setFinished({ id: active.id, scope: storageScope }); return accepted; }} onDiscard={() => onDiscard(active.id)} />;
   const completed = finished?.scope === storageScope ? sessions.find(session => session.id === finished.id && session.completedAt !== null) : undefined;
-  if (completed) return <WorkoutCompletion session={completed} saveStatus={saveStatus} onNext={() => { setFinished(null); setCustom(false); }} />;
+  if (completed) return <WorkoutCompletion session={completed} history={sessions} saveStatus={saveStatus} onNext={() => { setFinished(null); setCustom(false); }} />;
   if (custom && onStartCustom) return <CustomWorkoutForm catalog={catalog} onStart={onStartCustom} onCancel={() => setCustom(false)} />;
   return <StartWorkoutDialog onCustomWorkout={onStartCustom ? () => setCustom(true) : undefined} programs={programs} catalog={catalog} initialProgramId={lastSelectedProgramId} onStart={onStart} />;
 }

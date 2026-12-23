@@ -3,6 +3,21 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../src/app/App';
 
 describe('application shell', () => {
+  it('marks the shell as logging only on the Workout page of an active workout', async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+    const shell = () => view.container.querySelector('.app-shell');
+    await user.click(screen.getByRole('button', { name: 'Workout' }));
+    expect(shell()).not.toHaveClass('is-logging');
+    await user.click(screen.getByRole('button', { name: 'Program' })); await user.click(screen.getByRole('option', { name: /Starter Strength/ }));
+    await user.click(screen.getByRole('radio', { name: /^Push/ }));
+    await user.click(screen.getByRole('button', { name: 'Begin guided workout' }));
+    expect(shell()).toHaveClass('is-logging');
+    await user.click(screen.getByRole('button', { name: 'Today' }));
+    expect(shell()).not.toHaveClass('is-logging');
+    localStorage.clear();
+  });
+
   it('shows Today and lets a keyboard user navigate', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -30,6 +45,7 @@ describe('application shell', () => {
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Account and data/ }));
     expect(screen.getByRole('heading', { level: 2, name: 'Your data' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /download backup/i })).toBeInTheDocument();
   });

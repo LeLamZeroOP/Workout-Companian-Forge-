@@ -43,6 +43,8 @@ test('shell keeps the theme in Settings, matches nav order and marks a running w
   await expect(workoutNav).toHaveAccessibleDescription('A workout is in progress');
   await expect(workoutNav.locator('.nav-live-dot')).toBeVisible();
 
+  // The phone dock is hidden on the Workout page while logging.
+  await page.goto('/#today');
   await page.setViewportSize({ width: 390, height: 844 });
   // allInnerTexts does not wait, so wait for the phone dock to replace the sidebar first.
   const mobileNav = page.getByRole('navigation', { name: 'Mobile primary' });
@@ -54,6 +56,7 @@ test('shell keeps the theme in Settings, matches nav order and marks a running w
   await expect(page.locator('.page-header .page-description')).toBeHidden();
   await expect(page.locator('.page-header .eyebrow')).toBeHidden();
   await page.goto('/#settings');
+  await page.getByRole('button', { name: /^Appearance/ }).click();
   // Layout size, not the bounding box: the page entrance briefly scales its cards.
   const heights = await page.getByRole('group', { name: 'Color theme' }).getByRole('button').evaluateAll(buttons => buttons.map(button => (button as HTMLElement).offsetHeight));
   expect(heights).toEqual([44, 44, 44]);
@@ -75,6 +78,7 @@ test('keyboard selects open immediately and restore focus', async ({ page }) => 
 test('theme changes match browser chrome and pointer presses honor reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#settings');
+  await page.getByRole('button', { name: /^Appearance/ }).click();
   const appearance = page.getByRole('region', { name: 'Theme' });
   await appearance.getByRole('button', { name: 'Dark theme', exact: true }).click();
   await expect(appearance.getByRole('button', { name: 'Dark theme', exact: true })).toHaveAttribute('aria-pressed', 'true');

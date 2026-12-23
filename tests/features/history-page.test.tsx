@@ -87,10 +87,60 @@ describe('History page', () => {
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-09-23' } });
     fireEvent.change(screen.getByLabelText('Through'), { target: { value: '2026-09-22' } });
     expect(screen.getByRole('alert')).toHaveTextContent('Choose valid dates with the start on or before the end');
-    expect(screen.getByRole('button', { name: 'Export history CSV' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'More history actions' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Open Push day/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Export history CSV' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'More history actions' }));
+    expect(screen.getByRole('menuitem', { name: 'Export history CSV' })).toBeInTheDocument();
+  });
+
+  it('marks heaviest-load records from earlier sessions only', async () => {
+    const heavier = { ...completed, id: 'heavier', workoutName: 'Heavy day', completedAt: '2026-09-24T10:00:00.000Z', exercises: [{ ...completed.exercises[0]!, sets: [{ ...completed.exercises[0]!.sets[0]!, weightKg: 35 }] }] };
+    render(<HistoryPage sessions={[heavier, completed]} />);
+    expect(screen.getByRole('button', { name: /Open Push day/ })).not.toHaveTextContent('Record');
+    await userEvent.click(screen.getByRole('button', { name: 'Open Heavy day from Strength, heaviest-load record: Chest Press' }));
+    expect(screen.getByText('Heaviest load so far')).toBeInTheDocument();
+  });
+
+  it('shows a month of sessions and opens a chosen day with the keyboard', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 1, 12));
+    const user = userEvent.setup();
+    render(<HistoryPage sessions={[{ ...completed, completedAt: new Date(2026, 8, 30, 12).toISOString() }]} />);
+    await user.click(screen.getByRole('button', { name: 'Calendar' }));
+    expect(screen.getByRole('grid', { name: 'October 2026' })).toBeInTheDocument();
+    const first = screen.getByRole('button', { name: /October 1, 2026: no sessions, today/ });
+    expect(first).toHaveAttribute('tabindex', '0');
+    first.focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('grid', { name: 'September 2026' })).toBeInTheDocument();
+    const day = screen.getByRole('button', { name: /September 30, 2026: 1 completed session$/ });
+    expect(day).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(day.closest('td')).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('button', { name: /Open Push day/ }));
+    await user.click(screen.getByRole('button', { name: 'All workouts' }));
+    expect(screen.getByRole('grid', { name: 'September 2026' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(screen.getByRole('grid', { name: 'October 2026' })).toBeInTheDocument();
+    expect(screen.getByText('Choose a day to see its sessions.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Previous month' }));
+    await user.click(screen.getByRole('button', { name: /September 29, 2026: no sessions/ }));
+    expect(screen.getByText('No completed sessions on this day.')).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('offers to repeat a workout only when a handler is given and nothing is running', async () => {
+    const user = userEvent.setup();
+    const onRepeat = vi.fn();
+    const view = render(<HistoryPage sessions={[completed]} />);
+    await user.click(screen.getByRole('button', { name: /Open Push day/ }));
+    expect(screen.queryByRole('button', { name: 'Repeat this workout' })).not.toBeInTheDocument();
+    view.rerender(<HistoryPage sessions={[completed]} onRepeat={onRepeat} />);
+    await user.click(screen.getByRole('button', { name: 'Repeat this workout' }));
+    expect(onRepeat).toHaveBeenCalledWith(completed);
+    view.rerender(<HistoryPage sessions={[completed, { ...completed, id: 'now', completedAt: null }]} onRepeat={onRepeat} />);
+    expect(screen.getByRole('button', { name: 'Repeat this workout' })).toBeDisabled();
   });
 });

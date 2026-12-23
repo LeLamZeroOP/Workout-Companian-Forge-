@@ -7,6 +7,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { AppUpdate } from '../components/AppUpdate';
 import { Activity, BarChart3, CalendarDays, ChevronRight, Dumbbell, Ellipsis, House, Scale, Settings, ShieldCheck, Utensils } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { WorkoutSession } from '../domain/models';
 import { desktopRoutes, mobileRoutes, routes, type AppRoute } from './navigation';
 import { TodayPage } from '../features/today/TodayPage';
 import { useAppData } from '../hooks/useAppData';
@@ -21,6 +22,9 @@ import { ProgressPage } from '../features/progress/ProgressPage';
 import { BodyPage } from '../features/body/BodyPage';
 import { NutritionPage } from '../features/nutrition/NutritionPage';
 import { DataManagement } from '../features/settings/DataManagement';
+import { SettingsPage } from '../features/settings/SettingsPage';
+import { repeatWorkoutTemplate } from '../domain/repeatWorkout';
+import { availableExercises } from '../domain/exerciseCatalog';
 import { WorkoutPreferencesForm } from '../features/settings/WorkoutPreferencesForm';
 import { LocalDataRecovery } from '../features/settings/LocalDataRecovery';
 import { commonFoods } from '../data/foods/catalog';
@@ -30,6 +34,8 @@ import { useInputModality } from '../hooks/useInputModality';
 import { PageScene } from '../components/PageScene';
 import { NavigationHighlight } from '../components/NavigationHighlight';
 import '../styles/motion.css';
+import '@fontsource-variable/geist';
+import '../styles/ember.css';
 
 const icons: Record<AppRoute, LucideIcon> = {
   today: House,
@@ -88,12 +94,19 @@ function AppContent({ guard }: { guard: (proceed: () => void) => void }) {
     navRefs.current[next]?.focus();
   }
 
+  function repeatWorkout(session: WorkoutSession) {
+    if (!data) return;
+    const workout = repeatWorkoutTemplate(session, availableExercises(data.exercises));
+    if (!workout) { toast.error('None of these exercises are in your library any more.'); return; }
+    if (startCustomWorkout(workout) !== false) setRoute('workout');
+  }
+
   if (isCloudConfigured && !cloud.authReady) return <div className="app-loading">Checking your Forge account…</div>;
   if (isCloudConfigured && !cloud.user) return <><AppUpdate showCheck={false} onToday onOpenToday={() => undefined} /><SignInPage onGoogleSignIn={() => void cloud.signIn()} error={cloud.error} busy={cloud.authBusy} /></>;
   if (!data) return <div className="app-loading" role="status">Loading your training data… {error && <span role="alert">{error} <button type="button" onClick={cloud.retry}>Retry</button></span>}</div>;
 
   return (
-    <div className="app-shell">
+    <div className={route === 'workout' && workoutInProgress ? 'app-shell is-logging' : `app-shell on-${route}`}>
       <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus(); }}>Skip to content</a>
       <aside className="sidebar">
         <div className="brand" aria-label="Forge">
@@ -141,7 +154,7 @@ function AppContent({ guard }: { guard: (proceed: () => void) => void }) {
       <main id="main-content" className="main-content" tabIndex={-1}>
         <header className="page-header">
           <div key={route} className="page-title">
-            <p className="eyebrow">Your personal training space</p>
+            <p className="eyebrow">{route === 'today' ? new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) : 'Your personal training space'}</p>
             <h1>{active.label}</h1>
             <p className="page-description">{active.description}</p>
           </div>
@@ -150,7 +163,7 @@ function AppContent({ guard }: { guard: (proceed: () => void) => void }) {
           </div>
         </header>
         {error && (isCloudConfigured || !local.loadError) && <div className="error-banner" role="alert">{error}</div>}
-        <AppUpdate showCheck={route === 'settings'} onToday={route === 'today'} onOpenToday={() => setRoute('today')} blockedReason={data.sessions.some(session => session.completedAt === null) ? 'Finish your active workout before updating.' : isCloudConfigured && (cloud.pendingCount > 0 || cloud.conflictCount > 0) ? 'Wait for your changes to sync and resolve any conflicts before updating.' : error ? 'Resolve the save or loading error before updating.' : undefined} />
+        <AppUpdate onToday={route === 'today'} onOpenToday={() => setRoute('today')} blockedReason={data.sessions.some(session => session.completedAt === null) ? 'Finish your active workout before updating.' : isCloudConfigured && (cloud.pendingCount > 0 || cloud.conflictCount > 0) ? 'Wait for your changes to sync and resolve any conflicts before updating.' : error ? 'Resolve the save or loading error before updating.' : undefined} />
         {isCloudConfigured && cloud.pendingCount > 0 && <div className="sync-banner" role="status">{cloud.conflictCount ? 'A change conflicts with a newer edit. Your local copy is preserved.' : `${cloud.pendingCount} change${cloud.pendingCount === 1 ? '' : 's'} saved on this device, waiting to sync.`} <button type="button" onClick={cloud.retry}>Retry sync</button> {cloud.conflictCount > 0 && <button type="button" onClick={() => setRoute('settings')}>Review conflicts</button>}</div>}
         <PageScene key={route}>
         {!isCloudConfigured && local.loadError ? <LocalDataRecovery error={local.loadError} onRetry={local.retryLoad} onReplace={local.replaceData} onReset={() => local.resetData('all')} /> : route === 'today' ? (
@@ -172,7 +185,7 @@ function AppContent({ guard }: { guard: (proceed: () => void) => void }) {
         ) : route === 'workout' ? (
           <WorkoutPage saveStatus={isCloudConfigured ? cloud.conflictCount ? 'Saved on this device · sync needs review' : cloud.pendingCount ? 'Saved on this device · waiting to sync' : cloud.offline ? 'Saved on this device · offline' : 'Synced' : 'Saved on this device'} catalog={data.exercises} storageScope={isCloudConfigured ? cloud.user!.id : 'local'} programs={data.programs} sessions={data.sessions} lastSelectedProgramId={data.settings.lastSelectedProgramId} keepScreenAwake={data.settings.keepScreenAwake} restAlertSound={data.settings.restAlertSound} restAlertVibration={data.settings.restAlertVibration} onStart={startWorkout} onStartCustom={startCustomWorkout} onChange={updateSession} onSaveProgram={saveProgram} onFinish={finishWorkout} onDiscard={discardWorkout} />
         ) : route === 'history' ? (
-          <HistoryPage onSave={updateSession} onDelete={source.deleteSession} sessions={data.sessions} onOpenWorkout={() => setRoute('workout')} />
+          <HistoryPage onRepeat={repeatWorkout} onSave={updateSession} onDelete={source.deleteSession} sessions={data.sessions} onOpenWorkout={() => setRoute('workout')} />
         ) : route === 'progress' ? (
           <ProgressPage sessions={data.sessions} programs={data.programs} exerciseCatalog={data.exercises} onOpenWorkout={() => setRoute('workout')} />
         ) : route === 'body' ? (
@@ -180,7 +193,14 @@ function AppContent({ guard }: { guard: (proceed: () => void) => void }) {
         ) : route === 'nutrition' ? (
           <NutritionPage onCopyEntries={copyFoodEntries} foods={[...commonFoods, ...data.nutrition.customFoods]} entries={data.nutrition.diary} targets={data.nutrition.targets} onAddEntry={entry => announceSave(addFoodEntry(entry), 'Food entry saved')} onDeleteEntry={deleteFoodEntry} onSaveCustomFood={saveCustomFood} onSaveNutritionTarget={saveNutritionTarget} />
         ) : route === 'settings' ? (
-          <><WorkoutPreferencesForm settings={data.settings} onSave={preferences => announceSave(source.saveWorkoutPreferences(preferences), 'Workout preferences saved')} /><AppearanceSettings />{isCloudConfigured ? <CloudDataManagement key={cloud.user?.id} accountName={cloud.user?.email ?? 'your account'} onPrepareMerge={cloud.prepareMerge} onCommitMerge={cloud.commitMerge} onReviewConflicts={cloud.reviewConflicts} onResolveConflicts={cloud.resolveConflicts} data={data} onSignOut={() => void cloud.signOut()} pendingCount={cloud.pendingCount} onImport={cloud.importData} onGetDeviceBackup={cloud.getDeviceBackup} /> : <DataManagement data={data} onImport={local.replaceData} onReset={local.resetData} />}</>
+          <SettingsPage
+            conflictCount={isCloudConfigured ? cloud.conflictCount : 0}
+            workout={<WorkoutPreferencesForm settings={data.settings} onSave={preferences => announceSave(source.saveWorkoutPreferences(preferences), 'Workout preferences saved')} />}
+            appearance={<AppearanceSettings />}
+            account={isCloudConfigured ? <CloudDataManagement key={cloud.user?.id} accountName={cloud.user?.email ?? 'your account'} onPrepareMerge={cloud.prepareMerge} onCommitMerge={cloud.commitMerge} onReviewConflicts={cloud.reviewConflicts} onResolveConflicts={cloud.resolveConflicts} data={data} onSignOut={() => void cloud.signOut()} pendingCount={cloud.pendingCount} onImport={cloud.importData} onGetDeviceBackup={cloud.getDeviceBackup} /> : <DataManagement section="data" data={data} onImport={local.replaceData} onReset={local.resetData} />}
+            about={<AppUpdate checkOnly />}
+            danger={isCloudConfigured ? undefined : <DataManagement section="reset" data={data} onImport={local.replaceData} onReset={local.resetData} />}
+          />
         ) : (
           <section className="more-page" aria-label="More destinations">
             <p className="more-intro">Your history, body log, meals, and local data controls.</p>

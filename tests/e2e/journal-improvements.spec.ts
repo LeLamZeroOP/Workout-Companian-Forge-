@@ -45,7 +45,8 @@ test('downloads only matching completed workout sets with the original notes', a
   await page.goto('/#history');
   await page.getByLabel('Search history').fill('Reviewed');
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export history CSV' }).click();
+  await page.getByRole('button', { name: 'More history actions' }).click();
+  await page.getByRole('menuitem', { name: 'Export history CSV' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^forge-workouts-\d{4}-\d{2}-\d{2}\.csv$/);
   const file = await download.path();
@@ -176,6 +177,7 @@ test('loads deferred charts offline and retains workout preferences after reload
   await page.reload();
   await expect(page.getByLabel(/Sound when rest ends/)).not.toBeChecked();
   await page.getByRole('navigation').getByRole('button', { name: 'Progress', exact: true }).click();
+  await page.getByText('Data table', { exact: true }).click();
   await expect(page.getByRole('table', { name: 'Exercise trend data' })).toBeVisible();
   await expect(page.locator('.recharts-surface')).toBeVisible();
   await page.screenshot({ path: 'output/playwright/journal-progress-offline-desktop.png', fullPage: true });
@@ -205,6 +207,7 @@ test('charts bodyweight reps and sets with all metric controls visible on a narr
   expect(new URL(page.url()).hash).toBe('#progress');
   await expect(skip).toHaveCSS('opacity', '0');
   await page.getByRole('button', { name: 'Reps', exact: true }).click();
+  await page.getByText('Data table', { exact: true }).click();
   const table = page.getByRole('table', { name: 'Exercise trend data' });
   await expect(table.getByText('30 reps', { exact: true })).toBeVisible();
   await expect(table.getByText('37 reps', { exact: true })).toBeVisible();
@@ -233,11 +236,13 @@ test('downloads a complete JSON backup before a confirmed full reset clears priv
   }, JSON.stringify(data));
   await page.goto('/#settings');
   const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /^Account and data/ }).click();
   await page.getByRole('button', { name: 'Download backup' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^forge-backup-\d{4}-\d{2}-\d{2}\.json$/);
   const backup = JSON.parse(await readFile((await download.path())!, 'utf8'));
   expect(backup).toEqual(data);
+  await page.getByRole('button', { name: /^Danger zone/ }).click();
   await page.getByRole('button', { name: 'Reset all data' }).click();
   expect(await page.evaluate(() => localStorage.getItem('workout-tracker:data'))).toContain('Private original session');
   await page.getByRole('button', { name: 'Reset everything' }).click();

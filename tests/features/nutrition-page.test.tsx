@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { NutritionPage } from '../../src/features/nutrition/NutritionPage';
 import { commonFoods } from '../../src/data/foods/catalog';
 
@@ -55,5 +55,37 @@ describe('NutritionPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save target' }));
 
     expect(onSaveNutritionTarget).toHaveBeenCalledWith(expect.objectContaining({ effectiveFrom: '2026-09-24', mode: 'manual', caloriesKcal: 2200 }));
+  });
+});
+
+describe('NutritionPage calories and quick add', () => {
+  const originalMatchMedia = window.matchMedia;
+  afterEach(() => { Object.defineProperty(window, 'matchMedia', { configurable: true, value: originalMatchMedia }); });
+  const target = { id: 'target', effectiveFrom: '2026-09-01', mode: 'manual' as const, caloriesKcal: 2000, proteinG: 150, carbsG: 250, fatG: 65, formulaVersion: null };
+  const meal = (caloriesKcal: number) => ({ id: 'one', localDate: '2026-09-24', meal: 'lunch' as const, foodId: null, foodName: 'My lunch', grams: 200, servingDescription: '1 bowl', nutrients: { caloriesKcal, proteinG: null, carbsG: 60, fatG: 18, fiberG: null, sodiumMg: null }, source: 'custom' as const, sourceId: null });
+  const page = (calories: number, targets = [target]) => <NutritionPage foods={commonFoods} entries={[meal(calories)]} targets={targets} onAddEntry={vi.fn()} onDeleteEntry={vi.fn()} onSaveCustomFood={vi.fn()} date="2026-09-24" />;
+
+  it('leads with calories remaining, marks over target and keeps unknown macros incomplete', () => {
+    const { rerender, container } = render(page(550));
+    const calories = () => container.querySelector('.calorie-metric')!;
+    expect(calories()).toHaveTextContent('1,450 kcal remaining');
+    rerender(page(2300));
+    expect(calories()).toHaveTextContent('300 kcal over target');
+    expect(calories()).toHaveClass('is-over');
+    expect(screen.getByText('Known total · incomplete data')).toBeInTheDocument();
+    rerender(page(550, []));
+    expect(calories()).toHaveTextContent('550 kcal eaten');
+  });
+
+  it('keeps an Add food button on phones that lets the meal be chosen', async () => {
+    const user = userEvent.setup();
+    render(page(550));
+    expect(screen.queryByRole('button', { name: 'Add food' })).not.toBeInTheDocument();
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }) });
+    render(page(550));
+    await user.click(screen.getByRole('button', { name: 'Add food' }));
+    const meals = screen.getByRole('group', { name: 'Meal' });
+    await user.click(within(meals).getByRole('button', { name: 'Dinner' }));
+    expect(within(meals).getByRole('button', { name: 'Dinner' })).toHaveAttribute('aria-pressed', 'true');
   });
 });

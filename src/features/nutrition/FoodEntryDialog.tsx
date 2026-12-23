@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { DialogSurface } from '../../components/DialogSurface';
 import type { FoodDefinition, FoodLogEntry } from '../../domain/models';
+import { mealOrder } from '../../domain/foodDiary';
 import { createFoodLogEntry, formatMacro, scaleNutrients, storableNutrients } from '../../domain/nutrition';
 import { isCalendarDate } from '../../domain/calendar';
 import { FoodSearch } from './FoodSearch';
 import { CustomFoodForm } from './CustomFoodForm';
 import { ValidatedField } from '../../components/ValidatedField';
 
-export function FoodEntryDialog({ foods, meal, localDate, onAdd, onClose, onSaveFood, recentFoodIds = [] }: { recentFoodIds?: string[]; foods: FoodDefinition[]; meal: FoodLogEntry['meal']; localDate: string; onAdd: (entry: FoodLogEntry) => boolean | void; onClose: () => void; onSaveFood?: (food: FoodDefinition) => boolean | void }) {
+export function FoodEntryDialog({ foods, meal, localDate, onAdd, onClose, onSaveFood, recentFoodIds = [], onMealChange }: { /** Lets the meal be chosen here, for openers that are not tied to one meal. */ onMealChange?: (meal: FoodLogEntry['meal']) => void; recentFoodIds?: string[]; foods: FoodDefinition[]; meal: FoodLogEntry['meal']; localDate: string; onAdd: (entry: FoodLogEntry) => boolean | void; onClose: () => void; onSaveFood?: (food: FoodDefinition) => boolean | void }) {
   const [selected, setSelected] = useState<FoodDefinition | null>(null);
   const [creating, setCreating] = useState(false);
   const [amount, setAmount] = useState('100');
@@ -18,6 +19,7 @@ export function FoodEntryDialog({ foods, meal, localDate, onAdd, onClose, onSave
   const mealLabel = meal[0]!.toUpperCase() + meal.slice(1);
   function select(food: FoodDefinition) { setSelected(food); setAmount(food.portion ? '1' : String(food.servings[0]?.grams ?? 100)); }
   return <DialogSurface title={creating ? 'My foods' : selected ? selected.name : 'Add food'} eyebrow={mealLabel} closeLabel="Close food dialog" onClose={onClose} className="food-dialog" focusKey={creating ? 'create' : selected?.id ?? 'search'}>
+      {onMealChange && !creating && <div className="food-filters" role="group" aria-label="Meal">{mealOrder.map(option => <button type="button" key={option} aria-pressed={option === meal} onClick={() => onMealChange(option)}>{option[0]!.toUpperCase() + option.slice(1)}</button>)}</div>}
       {creating && onSaveFood ? <CustomFoodForm onSave={(food) => { if (onSaveFood(food) === false) return; setCreating(false); select(food); }} onCancel={() => setCreating(false)} /> : !selected ? <>{onSaveFood && <button className="secondary-action" type="button" onClick={() => setCreating(true)}>Create my food</button>}<FoodSearch recentFoodIds={recentFoodIds} foods={foods} onSelect={select} /></> : <div className="amount-step">
         <p className="muted">{selected.preparation} · {selected.source === 'custom' ? 'My foods' : 'USDA'}</p>
         {!selected.portion && <div className="serving-chips">{selected.servings.map((serving) => <button type="button" key={serving.name} className={numericAmount === serving.grams ? 'selected' : ''} aria-pressed={numericAmount === serving.grams} onClick={() => setAmount(String(serving.grams))}>{serving.name}<small>{serving.grams} g</small></button>)}</div>}

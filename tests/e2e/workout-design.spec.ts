@@ -32,8 +32,9 @@ test('keeps mobile set entry above the fold and updates progress through rest, u
   await expect(progress).toHaveAttribute('value', '0'); await expect(progress).toHaveAttribute('max', '5');
   const complete = page.getByRole('button', { name: 'Complete set', exact: true });
   const completeBox = await complete.boundingBox();
-  const navigationBox = await page.getByRole('navigation').boundingBox();
-  expect(completeBox!.y + completeBox!.height).toBeLessThan(navigationBox!.y);
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Minimise workout' })).toBeVisible();
+  expect(completeBox!.y + completeBox!.height).toBeLessThanOrEqual(812);
   await expect(page.getByRole('button', { name: /^Workout order/ })).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('button', { name: 'Use previous set' }).click();
   await expect(page.getByLabel('Weight in kilograms')).toHaveValue('30');
@@ -85,8 +86,8 @@ test('keeps set entry above navigation on a shorter mobile viewport', async ({ p
   await page.setViewportSize({ width: 375, height: 667 });
   const { data } = workoutFixture(); await seed(page, data); await page.goto('/#workout');
   const complete = page.getByRole('button', { name: 'Complete set', exact: true });
-  const actionBox = await complete.boundingBox(); const navigationBox = await page.getByRole('navigation').boundingBox();
-  expect(actionBox!.y + actionBox!.height).toBeLessThan(navigationBox!.y);
+  const actionBox = await complete.boundingBox();
+  expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(667);
   await setTheme(page, 'light');
   await page.getByRole('button', { name: 'Use previous set' }).click();
   await page.screenshot({ path: 'output/playwright/workout-design-mobile-compact.png' });
@@ -106,8 +107,8 @@ test('handles long workout names and notes at 320px without hiding the primary a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const complete = page.getByRole('button', { name: 'Complete set', exact: true });
   await complete.scrollIntoViewIfNeeded();
-  const actionBox = await complete.boundingBox(); const navigationBox = await page.getByRole('navigation').boundingBox();
-  expect(actionBox!.y + actionBox!.height).toBeLessThan(navigationBox!.y);
+  const actionBox = await complete.boundingBox();
+  expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(568);
   await page.getByRole('button', { name: 'Edit workout details' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
